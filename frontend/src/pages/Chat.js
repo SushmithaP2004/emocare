@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Send, Loader2, X } from 'lucide-react';
+import { Send, Loader2, BookHeart } from 'lucide-react';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
 import YogaPoses from '../components/YogaPoses';
 import BreathingExercise from '../components/BreathingExercise';
 
@@ -9,11 +10,13 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const Chat = () => {
+  const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [currentSentiment, setCurrentSentiment] = useState(null);
+  const [currentEmotion, setCurrentEmotion] = useState(null);
   const [showYoga, setShowYoga] = useState(false);
   const [showBreathing, setShowBreathing] = useState(false);
   const [isConnected, setIsConnected] = useState(true);
@@ -23,7 +26,6 @@ const Chat = () => {
     const newSessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     setSessionId(newSessionId);
     
-    // Add welcome message
     setMessages([{
       role: 'assistant',
       content: "Hello! I'm here to support you gently. Share how you're feeling whenever you're ready...",
@@ -36,6 +38,29 @@ const Chat = () => {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   }, [messages]);
+
+  const detectEmotion = (message, sentiment) => {
+    const lowerMsg = message.toLowerCase();
+    
+    // Emotion keywords
+    const emotions = {
+      sad: ['sad', 'depressed', 'lonely', 'down', 'upset', 'crying', 'grief', 'heartbroken'],
+      anxious: ['anxious', 'anxiety', 'worried', 'nervous', 'panic', 'stressed', 'overwhelmed', 'fear'],
+      angry: ['angry', 'mad', 'furious', 'frustrated', 'irritated', 'annoyed'],
+      happy: ['happy', 'joy', 'excited', 'great', 'wonderful', 'amazing', 'fantastic', 'thrilled'],
+      calm: ['calm', 'peaceful', 'relaxed', 'serene', 'tranquil'],
+      tired: ['tired', 'exhausted', 'fatigue', 'drained', 'weary']
+    };
+
+    for (const [emotion, keywords] of Object.entries(emotions)) {
+      if (keywords.some(keyword => lowerMsg.includes(keyword))) {
+        return emotion;
+      }
+    }
+
+    // Fallback based on sentiment
+    return sentiment === 'positive' ? 'calm' : 'anxious';
+  };
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -61,7 +86,10 @@ const Chat = () => {
 
       const { response: aiResponse, sentiment, sentiment_score } = response.data;
       
+      // Detect specific emotion
+      const emotion = detectEmotion(userMessage, sentiment);
       setCurrentSentiment({ sentiment, score: sentiment_score });
+      setCurrentEmotion(emotion);
 
       const aiMessage = {
         role: 'assistant',
@@ -76,7 +104,7 @@ const Chat = () => {
         setTimeout(() => {
           setMessages(prev => [...prev, {
             role: 'suggestion',
-            content: "I'm here to support you. If you'd like, you can try a calming breathing exercise or some gentle yoga using the buttons above to support your emotional well-being.",
+            content: "I'm here to support you. If you'd like, you can try a calming breathing exercise or some gentle yoga poses tailored for your emotion using the buttons above.",
             timestamp: new Date().toISOString()
           }]);
         }, 500);
@@ -88,6 +116,18 @@ const Chat = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const getEmotionEmoji = (emotion) => {
+    const emojiMap = {
+      sad: '😢',
+      anxious: '😰',
+      angry: '😠',
+      happy: '😊',
+      calm: '😌',
+      tired: '😴'
+    };
+    return emojiMap[emotion] || '💭';
   };
 
   return (
@@ -106,6 +146,14 @@ const Chat = () => {
             </div>
             
             <div className="flex items-center space-x-3">
+              <button
+                onClick={() => navigate('/mood-journal')}
+                data-testid="mood-journal-button"
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
+              >
+                <BookHeart className="w-5 h-5" />
+                <span>Mood Journal</span>
+              </button>
               <button
                 onClick={() => setShowBreathing(!showBreathing)}
                 data-testid="breathing-exercise-button"
@@ -223,13 +271,13 @@ const Chat = () => {
           {/* Yoga Poses Section */}
           {showYoga && (
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden" style={{ height: 'calc(100vh - 160px)' }}>
-              <YogaPoses onClose={() => setShowYoga(false)} />
+              <YogaPoses emotion={currentEmotion} onClose={() => setShowYoga(false)} />
             </div>
           )}
         </div>
 
         {/* Emotional Analysis */}
-        {currentSentiment && (
+        {currentEmotion && (
           <div className="mt-6 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-sage-light rounded-full flex items-center justify-center">
@@ -241,8 +289,8 @@ const Chat = () => {
             </div>
             <div className="mt-4">
               <div className="inline-flex items-center space-x-2 px-4 py-2 bg-sage-light rounded-full">
-                <span className="text-xl">💚</span>
-                <span className="font-body font-medium text-sage capitalize">{currentSentiment.sentiment}</span>
+                <span className="text-xl">{getEmotionEmoji(currentEmotion)}</span>
+                <span className="font-body font-medium text-sage capitalize">{currentEmotion}</span>
               </div>
             </div>
           </div>
