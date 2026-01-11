@@ -162,7 +162,7 @@ class EmoCareAPITester:
         
         if success:
             # Verify response structure
-            required_fields = ['id', 'mood', 'intensity', 'timestamp']
+            required_fields = ['id', 'user_id', 'mood', 'intensity', 'timestamp']
             for field in required_fields:
                 if field not in response:
                     print(f"❌ Missing field in response: {field}")
@@ -172,20 +172,44 @@ class EmoCareAPITester:
             return True
         return False
 
-    def test_get_mood_journal(self):
-        """Test retrieving mood journal entries"""
+    def test_get_mood_journal(self, user_id):
+        """Test retrieving mood journal entries for a user"""
         success, response = self.run_test(
             "Get Mood Journal",
             "GET",
-            "api/mood-journal",
+            f"api/mood-journal/{user_id}",
             200
         )
         
         if success:
             entries = response.get('entries', [])
             print(f"Found {len(entries)} mood journal entries")
-            return True
-        return False
+            return True, entries
+        return False, []
+
+    def test_mood_insights(self, user_id, days=30):
+        """Test getting mood insights for a user"""
+        success, response = self.run_test(
+            f"Mood Insights ({days} days)",
+            "GET",
+            f"api/mood-insights/{user_id}?days={days}",
+            200
+        )
+        
+        if success:
+            required_fields = ['most_common_mood', 'average_intensity', 'mood_distribution', 'total_entries', 'trend', 'patterns']
+            for field in required_fields:
+                if field not in response:
+                    print(f"❌ Missing field in response: {field}")
+                    return False
+            
+            print(f"Most common mood: {response['most_common_mood']}")
+            print(f"Average intensity: {response['average_intensity']}")
+            print(f"Total entries: {response['total_entries']}")
+            print(f"Trend: {response['trend']}")
+            print(f"Patterns: {response['patterns']}")
+            return True, response
+        return False, None
 
 def main():
     print("🚀 Starting EmoCare API Testing...")
