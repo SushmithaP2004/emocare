@@ -1,34 +1,114 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
+.App {
+  min-height: 100vh;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
+/* Organic leaf decoration */
+.leaf-decoration {
+  position: absolute;
+  opacity: 0.08;
+  pointer-events: none;
 }
 
-.App-header {
-    background-color: #0f0f10;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
+.leaf-decoration.leaf-1 {
+  top: 10%;
+  left: 5%;
+  width: 120px;
+  height: 120px;
 }
 
-.App-link {
-    color: #61dafb;
+.leaf-decoration.leaf-2 {
+  top: 60%;
+  right: 8%;
+  width: 150px;
+  height: 150px;
+  transform: rotate(45deg);
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+.leaf-decoration.leaf-3 {
+  bottom: 15%;
+  left: 10%;
+  width: 100px;
+  height: 100px;
+  transform: rotate(-30deg);
+}
+
+/* Sentiment indicator glow */
+.sentiment-positive {
+  box-shadow: 0 0 20px rgba(104, 211, 145, 0.3);
+  border-color: rgba(104, 211, 145, 0.5);
+}
+
+.sentiment-negative {
+  box-shadow: 0 0 20px rgba(252, 129, 129, 0.3);
+  border-color: rgba(252, 129, 129, 0.5);
+}
+
+/* Smooth animations */
+.fade-in {
+  animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.slide-up {
+  animation: slideUp 0.4s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Chat message animations */
+.message-enter {
+  animation: messageEnter 0.3s ease-out;
+}
+
+@keyframes messageEnter {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Scroll behavior */
+.chat-container {
+  scroll-behavior: smooth;
+}
+
+/* Custom scrollbar */
+.chat-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.chat-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-container::-webkit-scrollbar-thumb {
+  background: rgba(74, 124, 89, 0.3);
+  border-radius: 10px;
+}
+
+.chat-container::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 124, 89, 0.5);
 }

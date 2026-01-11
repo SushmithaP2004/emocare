@@ -1,0 +1,222 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { toast } from 'sonner';
+import { Smile, Frown, Meh, Cloud, Zap, Heart } from 'lucide-react';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const moodOptions = [
+  { value: 'happy', label: 'Happy', icon: Smile, color: '#68D391' },
+  { value: 'calm', label: 'Calm', icon: Heart, color: '#4A7C59' },
+  { value: 'neutral', label: 'Neutral', icon: Meh, color: '#A0AEC0' },
+  { value: 'anxious', label: 'Anxious', icon: Zap, color: '#F6AD55' },
+  { value: 'sad', label: 'Sad', icon: Frown, color: '#FC8181' },
+  { value: 'stressed', label: 'Stressed', icon: Cloud, color: '#718096' },
+];
+
+const MoodJournal = () => {
+  const [selectedMood, setSelectedMood] = useState('');
+  const [intensity, setIntensity] = useState(3);
+  const [notes, setNotes] = useState('');
+  const [entries, setEntries] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    fetchEntries();
+  }, []);
+
+  const fetchEntries = async () => {
+    try {
+      const response = await axios.get(`${API}/mood-journal`);
+      setEntries(response.data.entries);
+    } catch (error) {
+      console.error('Failed to fetch mood entries:', error);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!selectedMood) {
+      toast.error('Please select a mood');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      await axios.post(`${API}/mood-journal`, {
+        mood: selectedMood,
+        intensity: intensity,
+        notes: notes || null
+      });
+
+      toast.success('Mood entry saved!');
+      
+      // Reset form
+      setSelectedMood('');
+      setIntensity(3);
+      setNotes('');
+      
+      // Refresh entries
+      fetchEntries();
+    } catch (error) {
+      console.error('Failed to save mood entry:', error);
+      toast.error('Failed to save mood entry');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const formatDate = (timestamp) => {
+    const date = new Date(timestamp);
+    return date.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const getMoodIcon = (mood) => {
+    const moodOption = moodOptions.find(m => m.value === mood);
+    if (!moodOption) return null;
+    const Icon = moodOption.icon;
+    return <Icon className="w-6 h-6" style={{ color: moodOption.color }} />;
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-sage-light to-cream pt-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="mb-8">
+          <h1 className="font-heading font-light text-3xl sm:text-4xl text-[#2D3748] tracking-tight">
+            Mood <span className="font-bold text-sage">Journal</span>
+          </h1>
+          <p className="text-[#718096] font-body mt-2">
+            Track your emotional journey and reflect on your feelings over time.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Entry form */}
+          <div className="bg-white rounded-3xl p-8 shadow-[0_2px_10px_-1px_rgba(0,0,0,0.05)] border border-[#E2E8F0]/50">
+            <h2 className="font-heading font-bold text-xl text-[#2D3748] mb-6">How are you feeling?</h2>
+            
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Mood selection */}
+              <div>
+                <label className="block text-sm font-body font-medium text-[#2D3748] mb-3">
+                  Select your mood
+                </label>
+                <div className="grid grid-cols-3 gap-3">
+                  {moodOptions.map((mood) => {
+                    const Icon = mood.icon;
+                    return (
+                      <button
+                        key={mood.value}
+                        type="button"
+                        data-testid={`mood-selector-${mood.value}`}
+                        onClick={() => setSelectedMood(mood.value)}
+                        className={`p-4 rounded-2xl border-2 transition-all duration-300 flex flex-col items-center space-y-2 ${
+                          selectedMood === mood.value
+                            ? 'border-sage bg-sage-light shadow-md'
+                            : 'border-[#E2E8F0] hover:border-sage-light'
+                        }`}
+                      >
+                        <Icon className="w-8 h-8" style={{ color: mood.color }} />
+                        <span className="text-sm font-body font-medium text-[#2D3748]">{mood.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Intensity slider */}
+              <div>
+                <label className="block text-sm font-body font-medium text-[#2D3748] mb-3">
+                  Intensity: <span className="text-sage font-bold">{intensity}/5</span>
+                </label>
+                <input
+                  type="range"
+                  min="1"
+                  max="5"
+                  value={intensity}
+                  data-testid="intensity-slider"
+                  onChange={(e) => setIntensity(parseInt(e.target.value))}
+                  className="w-full h-2 bg-sage-light rounded-full appearance-none cursor-pointer accent-sage"
+                />
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-sm font-body font-medium text-[#2D3748] mb-3">
+                  Notes (optional)
+                </label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  data-testid="mood-notes-textarea"
+                  placeholder="Share more about how you're feeling..."
+                  rows="4"
+                  className="w-full px-4 py-3 bg-cream border border-transparent focus:border-sage focus:ring-2 focus:ring-sage/20 rounded-xl font-body text-[#2D3748] placeholder:text-[#A0AEC0] transition-all resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                data-testid="save-mood-entry-button"
+                disabled={isLoading || !selectedMood}
+                className="w-full bg-sage hover:bg-sage-dark text-white rounded-full px-8 py-4 font-body font-semibold transition-all duration-300 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? 'Saving...' : 'Save Entry'}
+              </button>
+            </form>
+          </div>
+
+          {/* Entries history */}
+          <div className="bg-white rounded-3xl p-8 shadow-[0_2px_10px_-1px_rgba(0,0,0,0.05)] border border-[#E2E8F0]/50">
+            <h2 className="font-heading font-bold text-xl text-[#2D3748] mb-6">Recent Entries</h2>
+            
+            <div className="space-y-4 max-h-[600px] overflow-y-auto" data-testid="mood-entries-list">
+              {entries.length === 0 ? (
+                <div className="text-center py-12">
+                  <p className="text-[#A0AEC0] font-body">No entries yet. Start tracking your mood!</p>
+                </div>
+              ) : (
+                entries.map((entry) => (
+                  <div
+                    key={entry.id}
+                    data-testid="mood-entry"
+                    className="p-4 bg-cream rounded-2xl border border-[#E2E8F0] hover:border-sage-light transition-all duration-300"
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center space-x-3">
+                        {getMoodIcon(entry.mood)}
+                        <div>
+                          <p className="font-body font-semibold text-[#2D3748] capitalize">{entry.mood}</p>
+                          <p className="text-xs text-[#A0AEC0] font-body">{formatDate(entry.timestamp)}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        {Array.from({ length: entry.intensity }).map((_, i) => (
+                          <div key={i} className="w-2 h-2 rounded-full bg-sage" />
+                        ))}
+                      </div>
+                    </div>
+                    {entry.notes && (
+                      <p className="text-sm text-[#718096] font-body mt-2 pl-9">{entry.notes}</p>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default MoodJournal;
