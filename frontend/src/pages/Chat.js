@@ -88,8 +88,12 @@ const Chat = () => {
       
       // Detect specific emotion
       const emotion = detectEmotion(userMessage, sentiment);
+      
+      // Update states
       setCurrentSentiment({ sentiment, score: sentiment_score });
       setCurrentEmotion(emotion);
+      
+      console.log('Detected emotion:', emotion, 'Sentiment:', sentiment);
 
       const aiMessage = {
         role: 'assistant',
