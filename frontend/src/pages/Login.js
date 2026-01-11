@@ -1,0 +1,169 @@
+import React, { useState } from 'react';
+import axios from 'axios';
+import { toast } from 'sonner';
+import { Heart, Sparkles } from 'lucide-react';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const Login = ({ onLogin }) => {
+  const [username, setUsername] = useState('');
+  const [name, setName] = useState('');
+  const [isNewUser, setIsNewUser] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!username.trim()) {
+      toast.error('Please enter a username');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      if (isNewUser) {
+        // Create new user
+        const response = await axios.post(`${API}/users`, {
+          username: username.trim(),
+          name: name.trim() || username.trim()
+        });
+        
+        toast.success(`Welcome to EmoCare, ${response.data.name}!`);
+        onLogin(response.data);
+      } else {
+        // Get existing user
+        try {
+          const response = await axios.get(`${API}/users/${username.trim()}`);
+          toast.success(`Welcome back, ${response.data.name || username}!`);
+          onLogin(response.data);
+        } catch (error) {
+          if (error.response?.status === 404) {
+            toast.error('User not found. Please sign up first.');
+            setIsNewUser(true);
+          } else {
+            throw error;
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Auth error:', error);
+      if (error.response?.status === 400) {
+        toast.error('Username already exists. Please login instead.');
+        setIsNewUser(false);
+      } else {
+        toast.error('Failed to authenticate. Please try again.');
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-[#E6F4F1] via-[#FAF9F6] to-[#E6F4F1] flex items-center justify-center px-4">
+      {/* Decorative elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-32 h-32 bg-sage/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 right-10 w-40 h-40 bg-sage/5 rounded-full blur-3xl" />
+      </div>
+
+      <div className="w-full max-w-md relative">
+        {/* Logo and branding */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-20 h-20 bg-sage rounded-2xl mb-4 shadow-lg">
+            <Heart className="w-10 h-10 text-white" fill="currentColor" />
+          </div>
+          <h1 className="font-heading font-bold text-4xl text-gray-800 mb-2">EmoCare</h1>
+          <p className="font-body text-gray-600">Your Personal AI Companion for Emotional Wellness</p>
+        </div>
+
+        {/* Login form */}
+        <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-8">
+          <div className="flex items-center justify-center space-x-2 mb-6">
+            <Sparkles className="w-5 h-5 text-sage" />
+            <h2 className="font-heading font-semibold text-xl text-gray-800">
+              {isNewUser ? 'Create Your Profile' : 'Welcome Back'}
+            </h2>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label className="block text-sm font-body font-medium text-gray-700 mb-2">
+                Username
+              </label>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Enter your username"
+                data-testid="username-input"
+                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage focus:border-transparent font-body transition-all"
+                disabled={isLoading}
+              />
+            </div>
+
+            {isNewUser && (
+              <div className="fade-in">
+                <label className="block text-sm font-body font-medium text-gray-700 mb-2">
+                  Name (optional)
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="What should we call you?"
+                  data-testid="name-input"
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage focus:border-transparent font-body transition-all"
+                  disabled={isLoading}
+                />
+              </div>
+            )}
+
+            <button
+              type="submit"
+              data-testid="submit-button"
+              disabled={isLoading || !username.trim()}
+              className="w-full bg-sage hover:bg-sage-dark text-white rounded-full px-6 py-3 font-body font-semibold transition-all duration-300 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? 'Please wait...' : (isNewUser ? 'Create Profile' : 'Login')}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <button
+              onClick={() => setIsNewUser(!isNewUser)}
+              className="text-sm font-body text-sage hover:text-sage-dark transition-colors"
+            >
+              {isNewUser ? 'Already have an account? Login' : "Don't have an account? Sign up"}
+            </button>
+          </div>
+        </div>
+
+        {/* Features */}
+        <div className="mt-8 grid grid-cols-3 gap-4">
+          <div className="text-center">
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center mx-auto mb-2 shadow-sm">
+              <span className="text-2xl">🧠</span>
+            </div>
+            <p className="text-xs font-body text-gray-600">AI Memory</p>
+          </div>
+          <div className="text-center">
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center mx-auto mb-2 shadow-sm">
+              <span className="text-2xl">📊</span>
+            </div>
+            <p className="text-xs font-body text-gray-600">Mood Tracking</p>
+          </div>
+          <div className="text-center">
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center mx-auto mb-2 shadow-sm">
+              <span className="text-2xl">🧘</span>
+            </div>
+            <p className="text-xs font-body text-gray-600">Yoga & Wellness</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Login;
