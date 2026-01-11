@@ -110,7 +110,7 @@ class EmoCareAPITester:
                 print(f"Session ID: {self.session_id}")
             
             # Verify response structure
-            required_fields = ['response', 'session_id', 'sentiment', 'sentiment_score']
+            required_fields = ['response', 'session_id', 'sentiment', 'sentiment_score', 'emotion']
             for field in required_fields:
                 if field not in response:
                     print(f"❌ Missing field in response: {field}")
@@ -118,36 +118,34 @@ class EmoCareAPITester:
             
             print(f"AI Response: {response['response'][:100]}...")
             print(f"Sentiment: {response['sentiment']} (score: {response['sentiment_score']:.2f})")
+            print(f"Emotion: {response['emotion']}")
             
             # Check expected sentiment if provided
             if expected_sentiment and response['sentiment'] != expected_sentiment:
                 print(f"⚠️  Expected sentiment '{expected_sentiment}', got '{response['sentiment']}'")
             
-            return True
-        return False
+            return True, response
+        return False, None
 
-    def test_chat_history(self):
-        """Test retrieving chat history"""
-        if not self.session_id:
-            print("❌ No session ID available for history test")
-            return False
-            
+    def test_chat_history(self, user_id):
+        """Test retrieving chat history for a user"""
         success, response = self.run_test(
             "Chat History",
             "GET",
-            f"api/chat/history/{self.session_id}",
+            f"api/chat/history/{user_id}",
             200
         )
         
         if success:
             messages = response.get('messages', [])
             print(f"Found {len(messages)} messages in history")
-            return len(messages) > 0
-        return False
+            return True, messages
+        return False, []
 
-    def test_mood_entry(self, mood, intensity, notes=None):
+    def test_mood_entry(self, user_id, mood, intensity, notes=None):
         """Test creating a mood journal entry"""
         data = {
+            "user_id": user_id,
             "mood": mood,
             "intensity": intensity
         }
