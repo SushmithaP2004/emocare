@@ -108,6 +108,16 @@ const MoodJournal = ({ user, onLogout }) => {
               </div>
               <span className="text-xl font-heading font-semibold">Emocare - Mood Journal</span>
             </div>
+            
+            <div className="flex items-center space-x-2">
+              <div className="text-sm font-body text-white/90">{user.name || user.username}</div>
+              <button
+                onClick={onLogout}
+                className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body text-sm transition-all"
+              >
+                Logout
+              </button>
+            </div>
           </div>
         </div>
       </header>
