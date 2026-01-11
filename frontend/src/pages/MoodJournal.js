@@ -16,7 +16,7 @@ const moodOptions = [
   { value: 'stressed', label: 'Stressed', icon: Cloud, color: '#718096' },
 ];
 
-const MoodJournal = () => {
+const MoodJournal = ({ user, onLogout }) => {
   const navigate = useNavigate();
   const [selectedMood, setSelectedMood] = useState('');
   const [intensity, setIntensity] = useState(3);
