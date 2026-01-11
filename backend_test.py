@@ -54,14 +54,53 @@ class EmoCareAPITester:
             print(f"❌ Failed - Error: {str(e)}")
             return False, {}
 
-    def test_chat_message(self, message, expected_sentiment=None):
-        """Test sending a chat message"""
+    def test_create_user(self, username, name=None):
+        """Test creating a new user"""
+        data = {"username": username}
+        if name:
+            data["name"] = name
+            
+        success, response = self.run_test(
+            f"Create User: {username}",
+            "POST",
+            "api/users",
+            200,
+            data=data
+        )
+        
+        if success:
+            required_fields = ['id', 'username', 'created_at']
+            for field in required_fields:
+                if field not in response:
+                    print(f"❌ Missing field in response: {field}")
+                    return False, None
+            
+            print(f"Created user ID: {response['id']}")
+            return True, response['id']
+        return False, None
+
+    def test_get_user(self, username):
+        """Test getting user by username"""
+        success, response = self.run_test(
+            f"Get User: {username}",
+            "GET",
+            f"api/users/{username}",
+            200
+        )
+        
+        if success:
+            print(f"Retrieved user: {response.get('name', response.get('username'))}")
+            return True, response
+        return False, None
+
+    def test_chat_message(self, message, user_id, expected_sentiment=None):
+        """Test sending a chat message with user context"""
         success, response = self.run_test(
             f"Chat Message: '{message[:30]}...'",
             "POST",
             "api/chat",
             200,
-            data={"message": message, "session_id": self.session_id}
+            data={"message": message, "user_id": user_id, "session_id": self.session_id}
         )
         
         if success:
