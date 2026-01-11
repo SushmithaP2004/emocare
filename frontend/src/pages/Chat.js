@@ -148,30 +148,51 @@ const Chat = ({ user, onLogout }) => {
             </div>
             
             <div className="flex items-center space-x-3">
-              <button
-                onClick={() => navigate('/mood-journal')}
-                data-testid="mood-journal-button"
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
-              >
-                <BookHeart className="w-5 h-5" />
-                <span>Mood Journal</span>
-              </button>
-              <button
-                onClick={() => setShowBreathing(!showBreathing)}
-                data-testid="breathing-exercise-button"
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
-              >
-                <span>🫁</span>
-                <span>Breathing Exercise</span>
-              </button>
-              <button
-                onClick={() => setShowYoga(!showYoga)}
-                data-testid="yoga-poses-button"
-                className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
-              >
-                <span>🧘</span>
-                <span>Yoga Poses</span>
-              </button>
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => navigate('/dashboard')}
+                  data-testid="dashboard-button"
+                  className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
+                >
+                  <span>📊</span>
+                  <span>Dashboard</span>
+                </button>
+                <button
+                  onClick={() => navigate('/mood-journal')}
+                  data-testid="mood-journal-button"
+                  className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
+                >
+                  <BookHeart className="w-5 h-5" />
+                  <span>Mood Journal</span>
+                </button>
+                <button
+                  onClick={() => setShowBreathing(!showBreathing)}
+                  data-testid="breathing-exercise-button"
+                  className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
+                >
+                  <span>🫁</span>
+                  <span>Breathing</span>
+                </button>
+                <button
+                  onClick={() => setShowYoga(!showYoga)}
+                  data-testid="yoga-poses-button"
+                  className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
+                >
+                  <span>🧘</span>
+                  <span>Yoga</span>
+                </button>
+              </div>
+              <div className="flex items-center space-x-2 border-l border-white/20 pl-3">
+                <div className="text-sm font-body">
+                  <div className="text-white/90">{user.name || user.username}</div>
+                </div>
+                <button
+                  onClick={onLogout}
+                  className="px-3 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body text-sm transition-all"
+                >
+                  Logout
+                </button>
+              </div>
             </div>
           </div>
         </div>
