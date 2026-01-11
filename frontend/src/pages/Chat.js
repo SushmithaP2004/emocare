@@ -81,6 +81,7 @@ const Chat = ({ user, onLogout }) => {
     try {
       const response = await axios.post(`${API}/chat`, {
         message: userMessage,
+        user_id: user.id,
         session_id: sessionId
       });
 
