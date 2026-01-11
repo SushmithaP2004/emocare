@@ -178,9 +178,8 @@ async def chat(request: ChatRequest):
     try:
         session_id = request.session_id or str(uuid.uuid4())
         
-        # Analyze sentiment
-        analyzer = get_sentiment_analyzer()
-        sentiment_result = analyzer(request.message)[0]
+        # Analyze sentiment using rule-based approach
+        sentiment_result = analyze_sentiment(request.message)
         sentiment = sentiment_result['label'].lower()
         sentiment_score = sentiment_result['score']
         
