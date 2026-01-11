@@ -85,16 +85,13 @@ const Chat = ({ user, onLogout }) => {
         session_id: sessionId
       });
 
-      const { response: aiResponse, sentiment, sentiment_score } = response.data;
-      
-      // Detect specific emotion
-      const emotion = detectEmotion(userMessage, sentiment);
+      const { response: aiResponse, sentiment, sentiment_score, emotion: detectedEmotion } = response.data;
       
       // Update states
       setCurrentSentiment({ sentiment, score: sentiment_score });
-      setCurrentEmotion(emotion);
+      setCurrentEmotion(detectedEmotion);
       
-      console.log('Detected emotion:', emotion, 'Sentiment:', sentiment);
+      console.log('Detected emotion:', detectedEmotion, 'Sentiment:', sentiment);
 
       const aiMessage = {
         role: 'assistant',
