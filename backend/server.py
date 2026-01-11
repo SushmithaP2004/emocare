@@ -10,9 +10,9 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone, timedelta
 from emergentintegrations.llm.chat import LlmChat, UserMessage
-from transformers import pipeline
 import asyncio
 from collections import Counter
+import re
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -22,14 +22,46 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Initialize BERT sentiment analyzer
-sentiment_analyzer = None
-
-def get_sentiment_analyzer():
-    global sentiment_analyzer
-    if sentiment_analyzer is None:
-        sentiment_analyzer = pipeline("sentiment-analysis", model="distilbert-base-uncased-finetuned-sst-2-english")
-    return sentiment_analyzer
+# Rule-based sentiment analyzer (lightweight alternative to BERT)
+def analyze_sentiment(text: str) -> dict:
+    """Lightweight rule-based sentiment analysis"""
+    text_lower = text.lower()
+    
+    # Positive words
+    positive_words = [
+        'happy', 'joy', 'excited', 'great', 'wonderful', 'amazing', 'fantastic', 
+        'thrilled', 'delighted', 'pleased', 'glad', 'love', 'perfect', 'excellent',
+        'awesome', 'good', 'better', 'best', 'blessed', 'grateful', 'thankful'
+    ]
+    
+    # Negative words
+    negative_words = [
+        'sad', 'depressed', 'lonely', 'down', 'upset', 'crying', 'hurt', 'pain',
+        'anxious', 'worried', 'nervous', 'stressed', 'overwhelmed', 'fear', 'scared',
+        'angry', 'mad', 'frustrated', 'annoyed', 'hate', 'terrible', 'awful',
+        'bad', 'worse', 'worst', 'disappointed', 'unhappy', 'miserable'
+    ]
+    
+    # Count sentiment words
+    positive_count = sum(1 for word in positive_words if word in text_lower)
+    negative_count = sum(1 for word in negative_words if word in text_lower)
+    
+    # Determine sentiment
+    if positive_count > negative_count:
+        label = 'POSITIVE'
+        score = min(0.7 + (positive_count * 0.1), 0.99)
+    elif negative_count > positive_count:
+        label = 'NEGATIVE'
+        score = min(0.7 + (negative_count * 0.1), 0.99)
+    else:
+        # Neutral or no clear sentiment
+        label = 'POSITIVE' if len(text.split()) < 5 else 'NEGATIVE'
+        score = 0.55
+    
+    return {
+        'label': label,
+        'score': score
+    }
 
 # Create the main app without a prefix
 app = FastAPI()
