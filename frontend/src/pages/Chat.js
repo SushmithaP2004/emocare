@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { Send, Loader2 } from 'lucide-react';
+import { Send, Loader2, X } from 'lucide-react';
 import { toast } from 'sonner';
+import YogaPoses from '../components/YogaPoses';
+import BreathingExercise from '../components/BreathingExercise';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -12,16 +14,24 @@ const Chat = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [currentSentiment, setCurrentSentiment] = useState(null);
+  const [showYoga, setShowYoga] = useState(false);
+  const [showBreathing, setShowBreathing] = useState(false);
+  const [isConnected, setIsConnected] = useState(true);
   const chatContainerRef = useRef(null);
 
   useEffect(() => {
-    // Generate session ID on mount
     const newSessionId = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     setSessionId(newSessionId);
+    
+    // Add welcome message
+    setMessages([{
+      role: 'assistant',
+      content: "Hello! I'm here to support you gently. Share how you're feeling whenever you're ready...",
+      timestamp: new Date().toISOString()
+    }]);
   }, []);
 
   useEffect(() => {
-    // Scroll to bottom when messages change
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
@@ -35,7 +45,6 @@ const Chat = () => {
     const userMessage = inputMessage.trim();
     setInputMessage('');
     
-    // Add user message to UI immediately
     const tempUserMessage = {
       role: 'user',
       content: userMessage,
@@ -52,10 +61,8 @@ const Chat = () => {
 
       const { response: aiResponse, sentiment, sentiment_score } = response.data;
       
-      // Update sentiment indicator
       setCurrentSentiment({ sentiment, score: sentiment_score });
 
-      // Add AI response to messages
       const aiMessage = {
         role: 'assistant',
         content: aiResponse,
@@ -63,6 +70,17 @@ const Chat = () => {
       };
       
       setMessages(prev => [...prev, aiMessage]);
+      
+      // Add supportive suggestion after AI response
+      if (sentiment === 'negative') {
+        setTimeout(() => {
+          setMessages(prev => [...prev, {
+            role: 'suggestion',
+            content: "I'm here to support you. If you'd like, you can try a calming breathing exercise or some gentle yoga using the buttons above to support your emotional well-being.",
+            timestamp: new Date().toISOString()
+          }]);
+        }, 500);
+      }
       
     } catch (error) {
       console.error('Chat error:', error);
@@ -72,116 +90,167 @@ const Chat = () => {
     }
   };
 
-  const getSentimentColor = () => {
-    if (!currentSentiment) return 'border-sage-light';
-    return currentSentiment.sentiment === 'positive' 
-      ? 'border-[#68D391]' 
-      : 'border-[#FC8181]';
-  };
-
-  const getSentimentGlow = () => {
-    if (!currentSentiment) return '';
-    return currentSentiment.sentiment === 'positive' 
-      ? 'sentiment-positive' 
-      : 'sentiment-negative';
-  };
-
   return (
-    <div className="min-h-screen bg-cream pt-16">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 h-[calc(100vh-4rem)] flex flex-col">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="font-heading font-light text-3xl sm:text-4xl text-[#2D3748] tracking-tight">
-            Chat with <span className="font-bold text-sage">EmoCare</span>
-          </h1>
-          <p className="text-[#718096] font-body mt-2">
-            Share your thoughts and feelings. I'm here to listen and support you.
-          </p>
-          
-          {currentSentiment && (
-            <div className="mt-4 inline-flex items-center space-x-2 px-4 py-2 bg-white rounded-full shadow-sm">
-              <div className={`w-3 h-3 rounded-full ${
-                currentSentiment.sentiment === 'positive' ? 'bg-[#68D391]' : 'bg-[#FC8181]'
-              }`} />
-              <span className="text-sm font-body text-[#718096]">
-                Current sentiment: <span className="font-semibold text-[#2D3748] capitalize">{currentSentiment.sentiment}</span>
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Chat messages */}
-        <div 
-          ref={chatContainerRef}
-          className="flex-1 overflow-y-auto space-y-4 mb-4 chat-container"
-          data-testid="chat-messages-container"
-        >
-          {messages.length === 0 && (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center space-y-4">
-                <div className="w-20 h-20 rounded-full bg-sage-light flex items-center justify-center mx-auto">
-                  <span className="text-4xl">🌿</span>
-                </div>
-                <p className="text-[#718096] font-body">
-                  Start a conversation. How are you feeling today?
-                </p>
+    <div className="min-h-screen bg-[#E8EDE9]">
+      {/* Header */}
+      <header className="bg-[#2C5F4F] text-white">
+        <div className="max-w-full px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.54-2c1.67.48 3.35.82 5.05.82C16.3 21 21 16.3 21 11.23c0-2-1.18-3.76-3.08-4.65-1.41-2.5-4.17-4.58-7.42-4.58-2.42 0-4.64 1.04-6.17 2.7 1.57-1.06 3.44-1.7 5.46-1.7 3.36 0 6.24 1.73 7.92 4.34.65-.1 1.32-.14 2-.14 1.62 0 3.18.39 4.54 1.09z"/>
+                </svg>
               </div>
+              <span className="text-xl font-heading font-semibold">Emocare</span>
             </div>
-          )}
-
-          {messages.map((message, index) => (
-            <div
-              key={index}
-              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'} message-enter`}
-              data-testid={`chat-message-${message.role}`}
-            >
-              <div
-                className={`max-w-[75%] px-6 py-3 rounded-2xl shadow-sm ${
-                  message.role === 'user'
-                    ? 'bg-sage text-white rounded-tr-sm'
-                    : 'bg-white text-[#2D3748] border border-[#E2E8F0] rounded-tl-sm'
-                }`}
+            
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={() => setShowBreathing(!showBreathing)}
+                data-testid="breathing-exercise-button"
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
               >
-                <p className="font-body leading-relaxed whitespace-pre-wrap">{message.content}</p>
-              </div>
+                <span>🫁</span>
+                <span>Breathing Exercise</span>
+              </button>
+              <button
+                onClick={() => setShowYoga(!showYoga)}
+                data-testid="yoga-poses-button"
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
+              >
+                <span>🧘</span>
+                <span>Yoga Poses</span>
+              </button>
             </div>
-          ))}
+          </div>
+        </div>
+      </header>
 
-          {isLoading && (
-            <div className="flex justify-start message-enter">
-              <div className="bg-white text-[#2D3748] border border-[#E2E8F0] rounded-2xl rounded-tl-sm px-6 py-3 shadow-sm">
+      <div className="max-w-full px-6 py-8">
+        <div className={`grid ${showYoga ? 'grid-cols-2' : 'grid-cols-1'} gap-6`}>
+          {/* Chat Section */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col" style={{ height: 'calc(100vh - 160px)' }}>
+            {/* Chat Header */}
+            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-sage" />
-                  <span className="font-body text-[#718096]">EmoCare is thinking...</span>
+                  <div className="w-8 h-8 bg-sage-light rounded-full flex items-center justify-center">
+                    <svg className="w-5 h-5 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                  </div>
+                  <h2 className="font-heading font-semibold text-lg text-gray-800">Emotional Support Chat</h2>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-gray-400'}`} />
+                  <span className="text-sm text-gray-600 font-body">{isConnected ? 'Connected' : 'Disconnected'}</span>
                 </div>
               </div>
+            </div>
+
+            {/* Messages */}
+            <div 
+              ref={chatContainerRef}
+              className="flex-1 overflow-y-auto px-6 py-4 space-y-4 chat-container"
+              data-testid="chat-messages-container"
+            >
+              {messages.map((message, index) => (
+                <div key={index} className="message-enter">
+                  {message.role === 'assistant' && (
+                    <div className="flex justify-start">
+                      <div className="max-w-[85%] bg-gray-100 text-gray-800 px-5 py-3 rounded-2xl shadow-sm">
+                        <p className="font-body text-sm leading-relaxed">{message.content}</p>
+                      </div>
+                    </div>
+                  )}
+                  {message.role === 'user' && (
+                    <div className="flex justify-end">
+                      <div className="max-w-[85%] bg-gray-700 text-white px-5 py-3 rounded-2xl shadow-sm">
+                        <p className="font-body text-sm leading-relaxed">{message.content}</p>
+                      </div>
+                    </div>
+                  )}
+                  {message.role === 'suggestion' && (
+                    <div className="flex justify-start">
+                      <div className="max-w-[85%] bg-purple-50 border border-purple-200 text-gray-800 px-5 py-3 rounded-2xl shadow-sm">
+                        <div className="flex items-start space-x-2">
+                          <span className="text-xl">💜</span>
+                          <p className="font-body text-sm leading-relaxed">{message.content}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {isLoading && (
+                <div className="flex justify-start message-enter">
+                  <div className="bg-gray-100 text-gray-800 px-5 py-3 rounded-2xl shadow-sm">
+                    <div className="flex items-center space-x-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-sage" />
+                      <span className="font-body text-sm text-gray-600">EmoCare is thinking...</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Input */}
+            <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
+              <form onSubmit={handleSendMessage} className="flex items-center space-x-3">
+                <input
+                  type="text"
+                  value={inputMessage}
+                  onChange={(e) => setInputMessage(e.target.value)}
+                  placeholder="Share your feelings..."
+                  data-testid="chat-input"
+                  className="flex-1 px-4 py-3 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage focus:border-transparent font-body text-sm"
+                  disabled={isLoading}
+                />
+                <button
+                  type="submit"
+                  data-testid="send-message-button"
+                  disabled={isLoading || !inputMessage.trim()}
+                  className="p-3 rounded-lg bg-sage hover:bg-sage-dark text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Send className="w-5 h-5" />
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Yoga Poses Section */}
+          {showYoga && (
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden" style={{ height: 'calc(100vh - 160px)' }}>
+              <YogaPoses onClose={() => setShowYoga(false)} />
             </div>
           )}
         </div>
 
-        {/* Input form */}
-        <form onSubmit={handleSendMessage} className="relative">
-          <div className={`bg-white rounded-2xl border-2 transition-all duration-300 shadow-[0_2px_10px_-1px_rgba(0,0,0,0.05)] ${getSentimentColor()} ${getSentimentGlow()}`}>
-            <input
-              type="text"
-              value={inputMessage}
-              onChange={(e) => setInputMessage(e.target.value)}
-              placeholder="Type your message here..."
-              data-testid="chat-input"
-              className="w-full px-6 py-4 pr-14 bg-transparent border-none focus:outline-none focus:ring-0 font-body text-[#2D3748] placeholder:text-[#A0AEC0] rounded-2xl"
-              disabled={isLoading}
-            />
-            <button
-              type="submit"
-              data-testid="send-message-button"
-              disabled={isLoading || !inputMessage.trim()}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 w-10 h-10 rounded-full bg-sage hover:bg-sage-dark text-white flex items-center justify-center transition-all duration-300 hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-sage"
-            >
-              <Send className="w-5 h-5" />
-            </button>
+        {/* Emotional Analysis */}
+        {currentSentiment && (
+          <div className="mt-6 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-sage-light rounded-full flex items-center justify-center">
+                <svg className="w-6 h-6 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+              </div>
+              <h3 className="font-heading font-semibold text-lg text-gray-800">Emotional Analysis</h3>
+            </div>
+            <div className="mt-4">
+              <div className="inline-flex items-center space-x-2 px-4 py-2 bg-sage-light rounded-full">
+                <span className="text-xl">💚</span>
+                <span className="font-body font-medium text-sage capitalize">{currentSentiment.sentiment}</span>
+              </div>
+            </div>
           </div>
-        </form>
+        )}
       </div>
+
+      {/* Breathing Exercise Modal */}
+      {showBreathing && <BreathingExercise onClose={() => setShowBreathing(false)} />}
     </div>
   );
 };
