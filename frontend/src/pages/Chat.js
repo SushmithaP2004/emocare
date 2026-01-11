@@ -9,7 +9,7 @@ import BreathingExercise from '../components/BreathingExercise';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Chat = () => {
+const Chat = ({ user, onLogout }) => {
   const navigate = useNavigate();
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
