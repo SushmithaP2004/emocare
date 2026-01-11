@@ -30,7 +30,7 @@ const MoodJournal = ({ user, onLogout }) => {
 
   const fetchEntries = async () => {
     try {
-      const response = await axios.get(`${API}/mood-journal`);
+      const response = await axios.get(`${API}/mood-journal/${user.id}`);
       setEntries(response.data.entries);
     } catch (error) {
       console.error('Failed to fetch mood entries:', error);
