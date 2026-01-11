@@ -1,0 +1,161 @@
+{
+  "identity": {
+    "name": "EmoCare",
+    "archetype": "Organic & Earthy",
+    "tone": "Empathetic, Safe, Gentle, Non-judgmental",
+    "mission": "To provide a safe, calming digital sanctuary for emotional support and mental wellness."
+  },
+  "typography": {
+    "headings": {
+      "fontFamily": "Merriweather, serif",
+      "weights": ["300", "400", "700"],
+      "usage": "Use for all major headings (H1-H3). Keep weights lighter (300/400) for elegance, 700 only for emphasis.",
+      "letterSpacing": "tracking-tight"
+    },
+    "body": {
+      "fontFamily": "Nunito, sans-serif",
+      "weights": ["400", "500", "600"],
+      "usage": "Use for all body text, UI elements, and buttons. High readability is key.",
+      "lineHeight": "leading-relaxed"
+    },
+    "mono": {
+      "fontFamily": "JetBrains Mono, monospace",
+      "usage": "Use sparingly for data points or timestamps in chat."
+    }
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "name": "Sage Green",
+        "hex": "#4A7C59",
+        "tailwind": "bg-[#4A7C59] text-white",
+        "usage": "Primary buttons, active states, key icons."
+      },
+      "secondary": {
+        "name": "Soft Clay",
+        "hex": "#C48A69",
+        "tailwind": "bg-[#C48A69] text-white",
+        "usage": "Accents, warm highlights, 'love' or 'care' indicators."
+      },
+      "background": {
+        "name": "Warm Cream",
+        "hex": "#FAF9F6",
+        "tailwind": "bg-[#FAF9F6]",
+        "usage": "Main application background. NEVER pure white."
+      },
+      "surface": {
+        "name": "White",
+        "hex": "#FFFFFF",
+        "tailwind": "bg-white",
+        "usage": "Cards, modals, input fields."
+      },
+      "text": {
+        "primary": "#2D3748",
+        "secondary": "#718096",
+        "muted": "#A0AEC0"
+      },
+      "status": {
+        "success": "#68D391",
+        "error": "#FC8181",
+        "warning": "#F6AD55",
+        "info": "#63B3ED"
+      }
+    },
+    "gradients": {
+      "calm_green": "bg-gradient-to-br from-[#E6F4F1] to-[#FAF9F6]",
+      "soft_sunrise": "bg-gradient-to-r from-[#FAF9F6] via-[#FFF5F1] to-[#FAF9F6]"
+    }
+  },
+  "layout": {
+    "spacing": {
+      "base": "Generous. Use p-6, p-8, p-12 for containers.",
+      "grid": "Bento-style grids with rounded-3xl corners.",
+      "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+    },
+    "radius": {
+      "default": "rounded-2xl",
+      "large": "rounded-3xl",
+      "buttons": "rounded-full"
+    },
+    "shadows": {
+      "soft": "shadow-[0_4px_20px_-2px_rgba(74,124,89,0.1)]",
+      "card": "shadow-[0_2px_10px_-1px_rgba(0,0,0,0.05)]",
+      "float": "shadow-[0_20px_40px_-5px_rgba(0,0,0,0.1)]"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-[#4A7C59] hover:bg-[#3A6346] text-white rounded-full px-8 py-3 transition-all hover:shadow-lg hover:-translate-y-0.5",
+      "secondary": "bg-[#E6F4F1] text-[#4A7C59] hover:bg-[#D1E9E4] rounded-full px-8 py-3 transition-all",
+      "ghost": "text-[#4A7C59] hover:bg-[#E6F4F1]/50 rounded-full px-6 py-2"
+    },
+    "cards": {
+      "style": "bg-white rounded-3xl border border-[#E2E8F0]/50 shadow-card hover:shadow-soft transition-all duration-300",
+      "padding": "p-6 or p-8"
+    },
+    "inputs": {
+      "style": "bg-[#FAF9F6] border-transparent focus:border-[#4A7C59] focus:ring-2 focus:ring-[#4A7C59]/20 rounded-xl h-12 px-4 transition-all"
+    },
+    "chat_bubbles": {
+      "user": "bg-[#4A7C59] text-white rounded-2xl rounded-tr-sm px-6 py-3 shadow-sm",
+      "ai": "bg-white text-[#2D3748] border border-[#E2E8F0] rounded-2xl rounded-tl-sm px-6 py-3 shadow-sm"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-white/70 border border-white/40 shadow-sm",
+    "textures": "Use subtle grain overlays on the main background to reduce digital harshness.",
+    "decorations": "Use organic blobs (SVG) in the background with low opacity (5-10%) in primary/secondary colors."
+  },
+  "motion": {
+    "speed": "Slow and deliberate. 0.3s to 0.5s.",
+    "easing": "ease-out",
+    "hover": "Subtle lift (-2px) and shadow increase.",
+    "entrance": "Fade in + Slide up (10px). Stagger children."
+  },
+  "media": {
+    "image_style": "Soft focus, natural light, matte finish. Avoid high-contrast or neon.",
+    "image_urls": {
+      "hero_background": "https://images.unsplash.com/photo-1729083070675-b3790a918c41?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "calm_nature_1": "https://images.unsplash.com/photo-1629834163801-b2fb13f155b2?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "calm_nature_2": "https://images.unsplash.com/photo-1759036170730-f6fb7eee3922?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "meditation_cozy": "https://images.unsplash.com/photo-1672130474124-171fb4a9b20f?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "person_smiling_1": "https://images.unsplash.com/photo-1658288098101-84f074c292a8?crop=entropy&cs=srgb&fm=jpg&q=85",
+      "person_smiling_2": "https://images.unsplash.com/photo-1590905775253-a4f0f3c426ff?crop=entropy&cs=srgb&fm=jpg&q=85"
+    }
+  },
+  "accessibility": {
+    "contrast": "Ensure text is #2D3748 or darker on light backgrounds. Use #4A7C59 for large text only.",
+    "focus_states": "Visible ring-2 ring-offset-2 ring-[#4A7C59]",
+    "reduced_motion": "Respect prefers-reduced-motion media query."
+  },
+  "instructions_to_main_agent": [
+    "1. INSTALL FONTS: Add '@fontsource/merriweather' and '@fontsource/nunito' to package.json.",
+    "2. CONFIGURE TAILWIND: Update tailwind.config.js to use the specific colors defined above. Extend the theme, do not overwrite.",
+    "3. OVERRIDE SHADCN: Modify ui/button.tsx, ui/card.tsx etc. to match the 'rounded-full' and 'rounded-3xl' styles.",
+    "4. LAYOUT: Use the 'Bento' grid for the dashboard. Do not use simple columns.",
+    "5. CHAT INTERFACE: Ensure the chat feels like a conversation in a garden, not a terminal. Use the 'Warm Cream' background.",
+    "6. SENTIMENT ANALYSIS: Display sentiment as a subtle glowing orb or color shift in the border, NOT a raw number or harsh graph.",
+    "7. MOOD JOURNAL: Use the 'calm_nature' images as card backgrounds with an overlay.",
+    "8. DATA-TESTID: Add data-testid to all interactive elements (e.g., 'chat-input', 'send-button', 'mood-selector')."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy",
+    "Use glass-morphism effects with backdrop filters (12-24px blur)",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯📚🎭🎬🎪🎉🎊🎁🎀🎂🍰🎈🎨🎰💰💵💳🏦💎🪙💸🤑📊📈📉💹🔢🏆🥇 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN",
+    "Prioritize using pre-existing components from src/components/ui when applicable",
+    "Create new components that match the style and conventions of existing components when needed",
+    "Examine existing components to understand the project's component patterns before creating new ones",
+    "Components MUST use named exports (export const ComponentName = ...)",
+    "Pages MUST use default exports (export default function PageName() {...})",
+    "Use sonner for toasts. Sonner component are located in /app/src/components/ui/sonner.tsx"
+  ]
+}
