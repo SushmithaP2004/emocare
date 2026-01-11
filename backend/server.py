@@ -8,10 +8,11 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 from transformers import pipeline
 import asyncio
+from collections import Counter
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -37,19 +38,35 @@ app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
 # Define Models
+class User(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    username: str
+    name: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    preferences: dict = Field(default_factory=dict)
+
+class UserCreate(BaseModel):
+    username: str
+    name: Optional[str] = None
+
 class ChatMessage(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
     session_id: str
     role: str  # 'user' or 'assistant'
     content: str
+    emotion: Optional[str] = None
     sentiment: Optional[str] = None
     sentiment_score: Optional[float] = None
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class ChatRequest(BaseModel):
     message: str
+    user_id: str
     session_id: Optional[str] = None
 
 class ChatResponse(BaseModel):
@@ -57,6 +74,7 @@ class ChatResponse(BaseModel):
     session_id: str
     sentiment: str
     sentiment_score: float
+    emotion: str
     user_message_id: str
     assistant_message_id: str
 
@@ -64,34 +82,100 @@ class MoodEntry(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    mood: str  # 'happy', 'sad', 'anxious', 'calm', 'stressed', 'neutral'
-    intensity: int  # 1-5 scale
+    user_id: str
+    mood: str
+    intensity: int
     notes: Optional[str] = None
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class MoodEntryCreate(BaseModel):
+    user_id: str
     mood: str
     intensity: int
     notes: Optional[str] = None
 
-# Chat endpoint
+class MoodInsights(BaseModel):
+    most_common_mood: str
+    average_intensity: float
+    mood_distribution: dict
+    total_entries: int
+    trend: str  # 'improving', 'stable', 'declining'
+    patterns: List[str]
+
+# User endpoints
+@api_router.post("/users", response_model=User)
+async def create_user(user: UserCreate):
+    try:
+        # Check if username exists
+        existing = await db.users.find_one({"username": user.username}, {"_id": 0})
+        if existing:
+            raise HTTPException(status_code=400, detail="Username already exists")
+        
+        user_obj = User(**user.model_dump())
+        doc = user_obj.model_dump()
+        doc['created_at'] = doc['created_at'].isoformat()
+        
+        await db.users.insert_one(doc)
+        return user_obj
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Create user error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/users/{username}", response_model=User)
+async def get_user(username: str):
+    try:
+        user = await db.users.find_one({"username": username}, {"_id": 0})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        if isinstance(user['created_at'], str):
+            user['created_at'] = datetime.fromisoformat(user['created_at'])
+        
+        return user
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Get user error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Chat endpoint with emotional memory
 @api_router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     try:
-        # Generate session ID if not provided
         session_id = request.session_id or str(uuid.uuid4())
         
         # Analyze sentiment
         analyzer = get_sentiment_analyzer()
         sentiment_result = analyzer(request.message)[0]
-        sentiment = sentiment_result['label'].lower()  # 'positive' or 'negative'
+        sentiment = sentiment_result['label'].lower()
         sentiment_score = sentiment_result['score']
+        
+        # Detect emotion
+        emotion = detect_emotion(request.message, sentiment)
+        
+        # Get user's conversation history (last 10 messages)
+        history = await db.chat_messages.find(
+            {"user_id": request.user_id},
+            {"_id": 0}
+        ).sort("timestamp", -1).limit(20).to_list(20)
+        history.reverse()
+        
+        # Get user info
+        user = await db.users.find_one({"id": request.user_id}, {"_id": 0})
+        user_name = user.get('name', 'friend') if user else 'friend'
+        
+        # Build context with emotional memory
+        context_summary = await build_emotional_context(request.user_id, history)
         
         # Store user message
         user_message = ChatMessage(
+            user_id=request.user_id,
             session_id=session_id,
             role="user",
             content=request.message,
+            emotion=emotion,
             sentiment=sentiment,
             sentiment_score=sentiment_score
         )
@@ -100,30 +184,40 @@ async def chat(request: ChatRequest):
         user_doc['timestamp'] = user_doc['timestamp'].isoformat()
         await db.chat_messages.insert_one(user_doc)
         
-        # Get conversation history
-        history = await db.chat_messages.find(
-            {"session_id": session_id},
-            {"_id": 0}
-        ).sort("timestamp", -1).limit(10).to_list(10)
-        history.reverse()
+        # Create personalized system message with emotional memory
+        system_message = f"""You are EmoCare, a compassionate AI companion for {user_name}. 
+        
+Your role:
+- Provide empathetic emotional support
+- Remember past conversations and reference them naturally
+- Be warm, understanding, and non-judgmental
+- Offer gentle guidance and coping strategies
+- Keep responses concise but meaningful (2-3 sentences)
+
+Emotional Context:
+{context_summary}
+
+Current emotion detected: {emotion}
+Respond with empathy and acknowledge their feelings."""
         
         # Initialize LLM chat
         api_key = os.environ.get('EMERGENT_LLM_KEY')
         chat_client = LlmChat(
             api_key=api_key,
             session_id=session_id,
-            system_message="You are EmoCare, a compassionate AI companion providing emotional support. Be empathetic, warm, and understanding. Offer comfort and gentle guidance. Keep responses concise but meaningful."
+            system_message=system_message
         ).with_model("openai", "gpt-5.2")
         
-        # Send message and get response
         user_msg = UserMessage(text=request.message)
         ai_response = await chat_client.send_message(user_msg)
         
         # Store assistant message
         assistant_message = ChatMessage(
+            user_id=request.user_id,
             session_id=session_id,
             role="assistant",
-            content=ai_response
+            content=ai_response,
+            emotion=emotion
         )
         
         assistant_doc = assistant_message.model_dump()
@@ -135,6 +229,7 @@ async def chat(request: ChatRequest):
             session_id=session_id,
             sentiment=sentiment,
             sentiment_score=sentiment_score,
+            emotion=emotion,
             user_message_id=user_message.id,
             assistant_message_id=assistant_message.id
         )
@@ -143,50 +238,56 @@ async def chat(request: ChatRequest):
         logging.error(f"Chat error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+def detect_emotion(message: str, sentiment: str) -> str:
+    lowerMsg = message.lower()
+    emotions = {
+        'sad': ['sad', 'depressed', 'lonely', 'down', 'upset', 'crying', 'grief', 'heartbroken'],
+        'anxious': ['anxious', 'anxiety', 'worried', 'nervous', 'panic', 'stressed', 'overwhelmed', 'fear'],
+        'angry': ['angry', 'mad', 'furious', 'frustrated', 'irritated', 'annoyed'],
+        'happy': ['happy', 'joy', 'excited', 'great', 'wonderful', 'amazing', 'fantastic', 'thrilled'],
+        'calm': ['calm', 'peaceful', 'relaxed', 'serene', 'tranquil'],
+        'tired': ['tired', 'exhausted', 'fatigue', 'drained', 'weary']
+    }
+    
+    for emotion, keywords in emotions.items():
+        if any(keyword in lowerMsg for keyword in keywords):
+            return emotion
+    
+    return 'calm' if sentiment == 'positive' else 'anxious'
+
+async def build_emotional_context(user_id: str, history: list) -> str:
+    if not history:
+        return "This is your first conversation with this user. Build rapport and be welcoming."
+    
+    # Analyze recent emotions
+    recent_emotions = [msg.get('emotion') for msg in history[-10:] if msg.get('emotion')]
+    emotion_counts = Counter(recent_emotions)
+    
+    # Get recent topics (last 3 user messages)
+    recent_topics = [msg.get('content', '')[:100] for msg in history[-6:] if msg.get('role') == 'user']
+    
+    context = f"""Past Conversations:
+- You've had {len(history)} previous interactions
+- Recent emotional states: {dict(emotion_counts)}
+- Recent topics discussed: {', '.join(recent_topics[-3:]) if recent_topics else 'None'}
+
+Remember to naturally reference past conversations when relevant."""
+    
+    return context
+
 # Get chat history
-@api_router.get("/chat/history/{session_id}")
-async def get_chat_history(session_id: str):
+@api_router.get("/chat/history/{user_id}")
+async def get_chat_history(user_id: str, limit: int = 50):
     try:
         messages = await db.chat_messages.find(
-            {"session_id": session_id},
+            {"user_id": user_id},
             {"_id": 0}
-        ).sort("timestamp", 1).to_list(1000)
+        ).sort("timestamp", -1).limit(limit).to_list(limit)
+        messages.reverse()
         
-        return {"messages": messages, "session_id": session_id}
+        return {"messages": messages, "user_id": user_id}
     except Exception as e:
         logging.error(f"History error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-# Get all sessions
-@api_router.get("/chat/sessions")
-async def get_sessions():
-    try:
-        # Get unique session IDs with the latest message timestamp
-        pipeline = [
-            {"$sort": {"timestamp": -1}},
-            {"$group": {
-                "_id": "$session_id",
-                "last_message": {"$first": "$content"},
-                "last_timestamp": {"$first": "$timestamp"},
-                "message_count": {"$sum": 1}
-            }},
-            {"$sort": {"last_timestamp": -1}},
-            {"$limit": 50}
-        ]
-        
-        sessions = await db.chat_messages.aggregate(pipeline).to_list(50)
-        
-        return {"sessions": [
-            {
-                "session_id": s["_id"],
-                "last_message": s["last_message"],
-                "last_timestamp": s["last_timestamp"],
-                "message_count": s["message_count"]
-            }
-            for s in sessions
-        ]}
-    except Exception as e:
-        logging.error(f"Sessions error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 # Mood journal endpoints
@@ -194,7 +295,6 @@ async def get_sessions():
 async def create_mood_entry(entry: MoodEntryCreate):
     try:
         mood_entry = MoodEntry(**entry.model_dump())
-        
         doc = mood_entry.model_dump()
         doc['timestamp'] = doc['timestamp'].isoformat()
         
@@ -204,17 +304,94 @@ async def create_mood_entry(entry: MoodEntryCreate):
         logging.error(f"Mood journal error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.get("/mood-journal")
-async def get_mood_journal(limit: int = 50):
+@api_router.get("/mood-journal/{user_id}")
+async def get_mood_journal(user_id: str, limit: int = 50):
     try:
         entries = await db.mood_journal.find(
-            {},
+            {"user_id": user_id},
             {"_id": 0}
         ).sort("timestamp", -1).limit(limit).to_list(limit)
         
         return {"entries": entries}
     except Exception as e:
         logging.error(f"Get mood journal error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Mood insights endpoint
+@api_router.get("/mood-insights/{user_id}", response_model=MoodInsights)
+async def get_mood_insights(user_id: str, days: int = 30):
+    try:
+        # Get entries from last N days
+        cutoff_date = datetime.now(timezone.utc) - timedelta(days=days)
+        cutoff_str = cutoff_date.isoformat()
+        
+        entries = await db.mood_journal.find(
+            {
+                "user_id": user_id,
+                "timestamp": {"$gte": cutoff_str}
+            },
+            {"_id": 0}
+        ).to_list(1000)
+        
+        if not entries:
+            return MoodInsights(
+                most_common_mood="neutral",
+                average_intensity=3.0,
+                mood_distribution={},
+                total_entries=0,
+                trend="stable",
+                patterns=[]
+            )
+        
+        # Calculate insights
+        moods = [e['mood'] for e in entries]
+        intensities = [e['intensity'] for e in entries]
+        
+        mood_counts = Counter(moods)
+        most_common = mood_counts.most_common(1)[0][0]
+        avg_intensity = sum(intensities) / len(intensities)
+        
+        # Calculate trend (compare first half vs second half)
+        mid = len(intensities) // 2
+        first_half_avg = sum(intensities[:mid]) / len(intensities[:mid]) if mid > 0 else 3
+        second_half_avg = sum(intensities[mid:]) / len(intensities[mid:]) if len(intensities[mid:]) > 0 else 3
+        
+        if second_half_avg < first_half_avg - 0.5:
+            trend = "improving"
+        elif second_half_avg > first_half_avg + 0.5:
+            trend = "declining"
+        else:
+            trend = "stable"
+        
+        # Generate patterns
+        patterns = []
+        negative_moods = ['sad', 'anxious', 'stressed']
+        positive_moods = ['happy', 'calm']
+        
+        negative_count = sum(1 for m in moods if m in negative_moods)
+        positive_count = sum(1 for m in moods if m in positive_moods)
+        
+        if negative_count > positive_count:
+            patterns.append(f"You've experienced more challenging emotions recently ({negative_count} entries)")
+        elif positive_count > negative_count * 1.5:
+            patterns.append(f"Great news! You've been feeling positive more often ({positive_count} entries)")
+        
+        if avg_intensity > 4:
+            patterns.append("Your emotions tend to be quite intense")
+        elif avg_intensity < 2.5:
+            patterns.append("Your emotions have been relatively mild")
+        
+        return MoodInsights(
+            most_common_mood=most_common,
+            average_intensity=round(avg_intensity, 2),
+            mood_distribution=dict(mood_counts),
+            total_entries=len(entries),
+            trend=trend,
+            patterns=patterns
+        )
+        
+    except Exception as e:
+        logging.error(f"Insights error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
 # Include the router in the main app
@@ -228,7 +405,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
