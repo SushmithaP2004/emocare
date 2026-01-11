@@ -49,6 +49,7 @@ const MoodJournal = ({ user, onLogout }) => {
 
     try {
       await axios.post(`${API}/mood-journal`, {
+        user_id: user.id,
         mood: selectedMood,
         intensity: intensity,
         notes: notes || null
