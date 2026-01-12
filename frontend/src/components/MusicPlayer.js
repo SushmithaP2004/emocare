@@ -7,7 +7,8 @@ const ambientTracks = [
     name: "Peaceful Rain",
     emoji: "🌧️",
     description: "Gentle rain sounds for deep relaxation",
-    url: "https://www.soundjay.com/nature/sounds/rain-01.mp3",
+    url: "https://assets.mixkit.co/active_storage/sfx/2390/2390-preview.mp3",
+    type: "nature",
     duration: "10:00"
   },
   {
@@ -15,15 +16,17 @@ const ambientTracks = [
     name: "Ocean Waves",
     emoji: "🌊",
     description: "Calming ocean waves and seagulls",
-    url: "https://www.soundjay.com/nature/sounds/ocean-wave-1.mp3",
+    url: "https://assets.mixkit.co/active_storage/sfx/2393/2393-preview.mp3",
+    type: "nature",
     duration: "8:30"
   },
   {
     id: 3,
-    name: "Forest Birds",
-    emoji: "🐦",
-    description: "Morning birds chirping in nature",
-    url: "https://www.soundjay.com/nature/sounds/forest-birds-1.mp3",
+    name: "Forest Ambience",
+    emoji: "🌲",
+    description: "Peaceful forest with birds chirping",
+    url: "https://assets.mixkit.co/active_storage/sfx/2449/2449-preview.mp3",
+    type: "nature",
     duration: "12:00"
   },
   {
@@ -31,7 +34,8 @@ const ambientTracks = [
     name: "Gentle Stream",
     emoji: "💧",
     description: "Flowing water and nature sounds",
-    url: "https://www.soundjay.com/nature/sounds/stream-1.mp3",
+    url: "https://assets.mixkit.co/active_storage/sfx/2398/2398-preview.mp3",
+    type: "nature",
     duration: "15:00"
   },
   {
@@ -39,16 +43,36 @@ const ambientTracks = [
     name: "Wind Chimes",
     emoji: "🎐",
     description: "Peaceful wind chimes melody",
-    url: "https://www.soundjay.com/nature/sounds/wind-chimes-1.mp3",
+    url: "https://assets.mixkit.co/active_storage/sfx/2380/2380-preview.mp3",
+    type: "meditation",
     duration: "6:45"
   },
   {
     id: 6,
+    name: "Zen Garden",
+    emoji: "🧘",
+    description: "Meditative ambient soundscape",
+    url: "https://assets.mixkit.co/active_storage/sfx/2378/2378-preview.mp3",
+    type: "meditation",
+    duration: "20:00"
+  },
+  {
+    id: 7,
     name: "Night Crickets",
     emoji: "🦗",
     description: "Soothing cricket sounds at night",
-    url: "https://www.soundjay.com/nature/sounds/crickets-1.mp3",
-    duration: "20:00"
+    url: "https://assets.mixkit.co/active_storage/sfx/2394/2394-preview.mp3",
+    type: "nature",
+    duration: "18:00"
+  },
+  {
+    id: 8,
+    name: "Campfire Crackle",
+    emoji: "🔥",
+    description: "Warm fireplace crackling sounds",
+    url: "https://assets.mixkit.co/active_storage/sfx/2385/2385-preview.mp3",
+    type: "cozy",
+    duration: "25:00"
   }
 ];
 
