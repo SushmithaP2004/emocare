@@ -76,7 +76,7 @@ const ambientTracks = [
   }
 ];
 
-const MusicPlayer = ({ isOpen, onClose }) => {
+const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTrack, setCurrentTrack] = useState(ambientTracks[0]);
   const [volume, setVolume] = useState(0.5);
