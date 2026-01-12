@@ -217,22 +217,26 @@ def main():
     
     tester = EmoCareAPITester()
     
-    # Test 1: Create test users
+    # Test 1: Create test users with unique names
+    timestamp = int(time.time())
+    test_username = f"testuser_{timestamp}"
+    test_username2 = f"testuser2_{timestamp}"
+    
     print("\n👤 Testing User Authentication...")
-    success, user_id = tester.test_create_user("testuser", "Test User")
+    success, user_id = tester.test_create_user(test_username, "Test User")
     if not success:
         print("❌ User creation test failed")
         return 1
     tester.test_user_id = user_id
     
     # Test 2: Get user by username
-    success, user_data = tester.test_get_user("testuser")
+    success, user_data = tester.test_get_user(test_username)
     if not success:
         print("❌ Get user test failed")
         return 1
     
     # Test 3: Create second user for data isolation testing
-    success, user2_id = tester.test_create_user("testuser2", "Test User 2")
+    success, user2_id = tester.test_create_user(test_username2, "Test User 2")
     if not success:
         print("❌ Second user creation test failed")
         return 1
