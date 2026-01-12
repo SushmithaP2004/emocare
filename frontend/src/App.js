@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import Chat from './pages/Chat';
 import MoodJournal from './pages/MoodJournal';
 import Dashboard from './pages/Dashboard';
+import MentalHealthTracker from './pages/MentalHealthTracker';
 import { Toaster } from './components/ui/sonner';
 import './App.css';
 
