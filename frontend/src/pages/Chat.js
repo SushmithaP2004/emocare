@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import YogaPoses from '../components/YogaPoses';
 import BreathingExercise from '../components/BreathingExercise';
+import MusicPlayer from '../components/MusicPlayer';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
