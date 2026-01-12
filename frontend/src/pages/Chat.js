@@ -303,7 +303,7 @@ const Chat = ({ user, onLogout }) => {
 
           {/* Yoga Poses Section */}
           {showYoga && (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden" style={{ height: 'calc(100vh - 160px)' }}>
+            <div className="bg-white/60 backdrop-blur-xl rounded-2xl shadow-lg border border-white/40 overflow-hidden" style={{ height: 'calc(100vh - 160px)' }}>
               <YogaPoses emotion={currentEmotion} onClose={() => setShowYoga(false)} />
             </div>
           )}
