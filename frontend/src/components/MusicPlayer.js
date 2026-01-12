@@ -3,8 +3,14 @@ import { Music, Play, Pause, Volume2, VolumeX, X, SkipForward, Heart } from 'luc
 import { getTracksByEmotion, getAllTracks } from '../data/musicLibrary';
 
 const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
+  // Get all tracks and emotion-specific tracks
+  const allTracks = getAllTracks();
+  const emotionTracks = currentEmotion ? getTracksByEmotion(currentEmotion) : allTracks;
+  
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTrack, setCurrentTrack] = useState(null);
+  const [currentTrack, setCurrentTrack] = useState(() => {
+    return allTracks.length > 0 ? allTracks[0] : null;
+  });
   const [volume, setVolume] = useState(0.5);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -14,34 +20,19 @@ const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
   
   const audioRef = useRef(null);
 
-  // Get all tracks and emotion-specific tracks
-  const allTracks = getAllTracks();
-  const emotionTracks = currentEmotion ? getTracksByEmotion(currentEmotion) : allTracks;
-  
-  // Initialize current track
-  const [currentTrack, setCurrentTrack] = useState(() => {
-    return allTracks.length > 0 ? allTracks[0] : null;
-  });
   const filteredTracks = filterType === 'all' 
     ? emotionTracks
     : emotionTracks.filter(track => track.type === filterType);
-
-  // Set initial track
-  useEffect(() => {
-    if (!currentTrack && allTracks.length > 0) {
-      setCurrentTrack(allTracks[0]);
-    }
-  }, [currentTrack, allTracks]);
 
   // Auto-suggest track based on emotion
   useEffect(() => {
     if (currentEmotion && isOpen && !isPlaying) {
       const suggestedTracks = getTracksByEmotion(currentEmotion);
-      if (suggestedTracks.length > 0) {
+      if (suggestedTracks.length > 0 && suggestedTracks[0].id !== currentTrack?.id) {
         setCurrentTrack(suggestedTracks[0]);
       }
     }
-  }, [currentEmotion, isOpen, isPlaying]);
+  }, [currentEmotion, isOpen, isPlaying, currentTrack]);
 
   useEffect(() => {
     if (audioRef.current) {
