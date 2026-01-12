@@ -20,6 +20,7 @@ const Chat = ({ user, onLogout }) => {
   const [currentEmotion, setCurrentEmotion] = useState(null);
   const [showYoga, setShowYoga] = useState(false);
   const [showBreathing, setShowBreathing] = useState(false);
+  const [showMusic, setShowMusic] = useState(false);
   const [isConnected, setIsConnected] = useState(true);
   const chatContainerRef = useRef(null);
 
