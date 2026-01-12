@@ -111,9 +111,9 @@ const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
   };
 
   const nextTrack = () => {
-    const currentIndex = ambientTracks.findIndex(t => t.id === currentTrack.id);
-    const nextIndex = (currentIndex + 1) % ambientTracks.length;
-    changeTrack(ambientTracks[nextIndex]);
+    const currentIndex = allTracks.findIndex(t => t.id === currentTrack.id);
+    const nextIndex = (currentIndex + 1) % allTracks.length;
+    changeTrack(allTracks[nextIndex]);
   };
 
   const formatTime = (seconds) => {
