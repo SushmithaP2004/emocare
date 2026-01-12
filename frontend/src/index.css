@@ -59,7 +59,7 @@ code {
         @apply border-border;
     }
     body {
-        @apply bg-cream text-foreground;
+        @apply bg-gradient-to-br from-[#D4E7E1] via-[#E8F4F0] to-[#C9E4DE] text-foreground;
     }
 }
 
