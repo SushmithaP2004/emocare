@@ -13,6 +13,8 @@ from emergentintegrations.llm.chat import LlmChat, UserMessage
 import asyncio
 from collections import Counter
 import re
+import hashlib
+import secrets
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -22,19 +24,26 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Rule-based sentiment analyzer (lightweight alternative to BERT)
+# Password hashing utilities
+def hash_password(password: str) -> str:
+    """Hash password with SHA-256"""
+    return hashlib.sha256(password.encode()).hexdigest()
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify password against hash"""
+    return hash_password(plain_password) == hashed_password
+
+# Rule-based sentiment analyzer
 def analyze_sentiment(text: str) -> dict:
     """Lightweight rule-based sentiment analysis"""
     text_lower = text.lower()
     
-    # Positive words
     positive_words = [
         'happy', 'joy', 'excited', 'great', 'wonderful', 'amazing', 'fantastic', 
         'thrilled', 'delighted', 'pleased', 'glad', 'love', 'perfect', 'excellent',
         'awesome', 'good', 'better', 'best', 'blessed', 'grateful', 'thankful'
     ]
     
-    # Negative words
     negative_words = [
         'sad', 'depressed', 'lonely', 'down', 'upset', 'crying', 'hurt', 'pain',
         'anxious', 'worried', 'nervous', 'stressed', 'overwhelmed', 'fear', 'scared',
@@ -42,11 +51,9 @@ def analyze_sentiment(text: str) -> dict:
         'bad', 'worse', 'worst', 'disappointed', 'unhappy', 'miserable'
     ]
     
-    # Count sentiment words
     positive_count = sum(1 for word in positive_words if word in text_lower)
     negative_count = sum(1 for word in negative_words if word in text_lower)
     
-    # Determine sentiment
     if positive_count > negative_count:
         label = 'POSITIVE'
         score = min(0.7 + (positive_count * 0.1), 0.99)
@@ -54,19 +61,13 @@ def analyze_sentiment(text: str) -> dict:
         label = 'NEGATIVE'
         score = min(0.7 + (negative_count * 0.1), 0.99)
     else:
-        # Neutral or no clear sentiment
         label = 'POSITIVE' if len(text.split()) < 5 else 'NEGATIVE'
         score = 0.55
     
-    return {
-        'label': label,
-        'score': score
-    }
+    return {'label': label, 'score': score}
 
-# Create the main app without a prefix
+# Create the main app
 app = FastAPI()
-
-# Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
 # Define Models
@@ -75,13 +76,25 @@ class User(BaseModel):
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     username: str
+    password_hash: str
     name: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     preferences: dict = Field(default_factory=dict)
 
 class UserCreate(BaseModel):
     username: str
+    password: str
     name: Optional[str] = None
+
+class UserLogin(BaseModel):
+    username: str
+    password: str
+
+class UserResponse(BaseModel):
+    id: str
+    username: str
+    name: Optional[str]
+    created_at: datetime
 
 class ChatMessage(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -89,7 +102,7 @@ class ChatMessage(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
     session_id: str
-    role: str  # 'user' or 'assistant'
+    role: str
     content: str
     emotion: Optional[str] = None
     sentiment: Optional[str] = None
@@ -131,76 +144,94 @@ class MoodInsights(BaseModel):
     average_intensity: float
     mood_distribution: dict
     total_entries: int
-    trend: str  # 'improving', 'stable', 'declining'
+    trend: str
     patterns: List[str]
+    weekly_data: List[dict]
 
-# User endpoints
-@api_router.post("/users", response_model=User)
-async def create_user(user: UserCreate):
+# User authentication endpoints
+@api_router.post("/users/register", response_model=UserResponse)
+async def register_user(user: UserCreate):
     try:
         # Check if username exists
         existing = await db.users.find_one({"username": user.username}, {"_id": 0})
         if existing:
             raise HTTPException(status_code=400, detail="Username already exists")
         
-        user_obj = User(**user.model_dump())
+        # Hash password
+        password_hash = hash_password(user.password)
+        
+        user_obj = User(
+            username=user.username,
+            password_hash=password_hash,
+            name=user.name
+        )
+        
         doc = user_obj.model_dump()
         doc['created_at'] = doc['created_at'].isoformat()
         
         await db.users.insert_one(doc)
-        return user_obj
+        
+        return UserResponse(
+            id=user_obj.id,
+            username=user_obj.username,
+            name=user_obj.name,
+            created_at=user_obj.created_at
+        )
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Create user error: {str(e)}")
+        logging.error(f"Register error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-@api_router.get("/users/{username}", response_model=User)
-async def get_user(username: str):
+@api_router.post("/users/login", response_model=UserResponse)
+async def login_user(credentials: UserLogin):
     try:
-        user = await db.users.find_one({"username": username}, {"_id": 0})
+        user = await db.users.find_one({"username": credentials.username}, {"_id": 0})
         if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=401, detail="Invalid username or password")
+        
+        # Verify password
+        if not verify_password(credentials.password, user['password_hash']):
+            raise HTTPException(status_code=401, detail="Invalid username or password")
         
         if isinstance(user['created_at'], str):
             user['created_at'] = datetime.fromisoformat(user['created_at'])
         
-        return user
+        return UserResponse(
+            id=user['id'],
+            username=user['username'],
+            name=user.get('name'),
+            created_at=user['created_at']
+        )
     except HTTPException:
         raise
     except Exception as e:
-        logging.error(f"Get user error: {str(e)}")
+        logging.error(f"Login error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-# Chat endpoint with emotional memory
+# Chat endpoint
 @api_router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     try:
         session_id = request.session_id or str(uuid.uuid4())
         
-        # Analyze sentiment using rule-based approach
         sentiment_result = analyze_sentiment(request.message)
         sentiment = sentiment_result['label'].lower()
         sentiment_score = sentiment_result['score']
         
-        # Detect emotion
         emotion = detect_emotion(request.message, sentiment)
         
-        # Get user's conversation history (last 10 messages)
         history = await db.chat_messages.find(
             {"user_id": request.user_id},
             {"_id": 0}
         ).sort("timestamp", -1).limit(20).to_list(20)
         history.reverse()
         
-        # Get user info
         user = await db.users.find_one({"id": request.user_id}, {"_id": 0})
         user_name = user.get('name', 'friend') if user else 'friend'
         
-        # Build context with emotional memory
         context_summary = await build_emotional_context(request.user_id, history)
         
-        # Store user message
         user_message = ChatMessage(
             user_id=request.user_id,
             session_id=session_id,
@@ -215,7 +246,6 @@ async def chat(request: ChatRequest):
         user_doc['timestamp'] = user_doc['timestamp'].isoformat()
         await db.chat_messages.insert_one(user_doc)
         
-        # Create personalized system message with emotional memory
         system_message = f"""You are EmoCare, a compassionate AI companion for {user_name}. 
         
 Your role:
@@ -231,7 +261,6 @@ Emotional Context:
 Current emotion detected: {emotion}
 Respond with empathy and acknowledge their feelings."""
         
-        # Initialize LLM chat
         api_key = os.environ.get('EMERGENT_LLM_KEY')
         chat_client = LlmChat(
             api_key=api_key,
@@ -242,7 +271,6 @@ Respond with empathy and acknowledge their feelings."""
         user_msg = UserMessage(text=request.message)
         ai_response = await chat_client.send_message(user_msg)
         
-        # Store assistant message
         assistant_message = ChatMessage(
             user_id=request.user_id,
             session_id=session_id,
@@ -290,11 +318,8 @@ async def build_emotional_context(user_id: str, history: list) -> str:
     if not history:
         return "This is your first conversation with this user. Build rapport and be welcoming."
     
-    # Analyze recent emotions
     recent_emotions = [msg.get('emotion') for msg in history[-10:] if msg.get('emotion')]
     emotion_counts = Counter(recent_emotions)
-    
-    # Get recent topics (last 3 user messages)
     recent_topics = [msg.get('content', '')[:100] for msg in history[-6:] if msg.get('role') == 'user']
     
     context = f"""Past Conversations:
@@ -306,7 +331,6 @@ Remember to naturally reference past conversations when relevant."""
     
     return context
 
-# Get chat history
 @api_router.get("/chat/history/{user_id}")
 async def get_chat_history(user_id: str, limit: int = 50):
     try:
@@ -315,7 +339,6 @@ async def get_chat_history(user_id: str, limit: int = 50):
             {"_id": 0}
         ).sort("timestamp", -1).limit(limit).to_list(limit)
         messages.reverse()
-        
         return {"messages": messages, "user_id": user_id}
     except Exception as e:
         logging.error(f"History error: {str(e)}")
@@ -328,7 +351,6 @@ async def create_mood_entry(entry: MoodEntryCreate):
         mood_entry = MoodEntry(**entry.model_dump())
         doc = mood_entry.model_dump()
         doc['timestamp'] = doc['timestamp'].isoformat()
-        
         await db.mood_journal.insert_one(doc)
         return mood_entry
     except Exception as e:
@@ -342,25 +364,19 @@ async def get_mood_journal(user_id: str, limit: int = 50):
             {"user_id": user_id},
             {"_id": 0}
         ).sort("timestamp", -1).limit(limit).to_list(limit)
-        
         return {"entries": entries}
     except Exception as e:
         logging.error(f"Get mood journal error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-# Mood insights endpoint
 @api_router.get("/mood-insights/{user_id}", response_model=MoodInsights)
 async def get_mood_insights(user_id: str, days: int = 30):
     try:
-        # Get entries from last N days
         cutoff_date = datetime.now(timezone.utc) - timedelta(days=days)
         cutoff_str = cutoff_date.isoformat()
         
         entries = await db.mood_journal.find(
-            {
-                "user_id": user_id,
-                "timestamp": {"$gte": cutoff_str}
-            },
+            {"user_id": user_id, "timestamp": {"$gte": cutoff_str}},
             {"_id": 0}
         ).to_list(1000)
         
@@ -371,10 +387,10 @@ async def get_mood_insights(user_id: str, days: int = 30):
                 mood_distribution={},
                 total_entries=0,
                 trend="stable",
-                patterns=[]
+                patterns=[],
+                weekly_data=[]
             )
         
-        # Calculate insights
         moods = [e['mood'] for e in entries]
         intensities = [e['intensity'] for e in entries]
         
@@ -382,7 +398,6 @@ async def get_mood_insights(user_id: str, days: int = 30):
         most_common = mood_counts.most_common(1)[0][0]
         avg_intensity = sum(intensities) / len(intensities)
         
-        # Calculate trend (compare first half vs second half)
         mid = len(intensities) // 2
         first_half_avg = sum(intensities[:mid]) / len(intensities[:mid]) if mid > 0 else 3
         second_half_avg = sum(intensities[mid:]) / len(intensities[mid:]) if len(intensities[mid:]) > 0 else 3
@@ -394,7 +409,6 @@ async def get_mood_insights(user_id: str, days: int = 30):
         else:
             trend = "stable"
         
-        # Generate patterns
         patterns = []
         negative_moods = ['sad', 'anxious', 'stressed']
         positive_moods = ['happy', 'calm']
@@ -412,20 +426,37 @@ async def get_mood_insights(user_id: str, days: int = 30):
         elif avg_intensity < 2.5:
             patterns.append("Your emotions have been relatively mild")
         
+        # Calculate weekly data
+        weekly_data = []
+        for i in range(4):
+            week_start = datetime.now(timezone.utc) - timedelta(days=(i+1)*7)
+            week_end = datetime.now(timezone.utc) - timedelta(days=i*7)
+            week_entries = [e for e in entries if week_start.isoformat() <= e['timestamp'] < week_end.isoformat()]
+            if week_entries:
+                week_moods = [e['mood'] for e in week_entries]
+                week_avg = sum([e['intensity'] for e in week_entries]) / len(week_entries)
+                weekly_data.append({
+                    "week": f"Week {4-i}",
+                    "average_intensity": round(week_avg, 1),
+                    "entry_count": len(week_entries),
+                    "dominant_mood": Counter(week_moods).most_common(1)[0][0]
+                })
+        weekly_data.reverse()
+        
         return MoodInsights(
             most_common_mood=most_common,
             average_intensity=round(avg_intensity, 2),
             mood_distribution=dict(mood_counts),
             total_entries=len(entries),
             trend=trend,
-            patterns=patterns
+            patterns=patterns,
+            weekly_data=weekly_data
         )
         
     except Exception as e:
         logging.error(f"Insights error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
-# Include the router in the main app
 app.include_router(api_router)
 
 app.add_middleware(
