@@ -8,9 +8,11 @@ const API = `${BACKEND_URL}/api`;
 
 const Login = ({ onLogin }) => {
   const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [isNewUser, setIsNewUser] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,38 +22,46 @@ const Login = ({ onLogin }) => {
       return;
     }
 
+    if (!password.trim()) {
+      toast.error('Please enter a password');
+      return;
+    }
+
+    if (password.length < 6) {
+      toast.error('Password must be at least 6 characters');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
       if (isNewUser) {
-        // Create new user
-        const response = await axios.post(`${API}/users`, {
+        // Register new user
+        const response = await axios.post(`${API}/users/register`, {
           username: username.trim(),
+          password: password,
           name: name.trim() || username.trim()
         });
         
         toast.success(`Welcome to EmoCare, ${response.data.name}!`);
         onLogin(response.data);
       } else {
-        // Get existing user
-        try {
-          const response = await axios.get(`${API}/users/${username.trim()}`);
-          toast.success(`Welcome back, ${response.data.name || username}!`);
-          onLogin(response.data);
-        } catch (error) {
-          if (error.response?.status === 404) {
-            toast.error('User not found. Please sign up first.');
-            setIsNewUser(true);
-          } else {
-            throw error;
-          }
-        }
+        // Login existing user
+        const response = await axios.post(`${API}/users/login`, {
+          username: username.trim(),
+          password: password
+        });
+        
+        toast.success(`Welcome back, ${response.data.name || username}!`);
+        onLogin(response.data);
       }
     } catch (error) {
       console.error('Auth error:', error);
       if (error.response?.status === 400) {
         toast.error('Username already exists. Please login instead.');
         setIsNewUser(false);
+      } else if (error.response?.status === 401) {
+        toast.error('Invalid username or password');
       } else {
         toast.error('Failed to authenticate. Please try again.');
       }
