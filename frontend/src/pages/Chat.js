@@ -168,6 +168,14 @@ const Chat = ({ user, onLogout }) => {
                   <span>Mood Journal</span>
                 </button>
                 <button
+                  onClick={() => setShowMusic(!showMusic)}
+                  data-testid="music-button"
+                  className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
+                >
+                  <span>🎵</span>
+                  <span>Music</span>
+                </button>
+                <button
                   onClick={() => setShowBreathing(!showBreathing)}
                   data-testid="breathing-exercise-button"
                   className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg font-body transition-all flex items-center space-x-2"
