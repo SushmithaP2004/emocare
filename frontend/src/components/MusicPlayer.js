@@ -25,14 +25,20 @@ const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
     : emotionTracks.filter(track => track.type === filterType);
 
   // Auto-suggest track based on emotion
-  useEffect(() => {
-    if (currentEmotion && isOpen && !isPlaying) {
+  const suggestedTrack = useMemo(() => {
+    if (currentEmotion) {
       const suggestedTracks = getTracksByEmotion(currentEmotion);
-      if (suggestedTracks.length > 0 && suggestedTracks[0].id !== currentTrack?.id) {
-        setCurrentTrack(suggestedTracks[0]);
-      }
+      return suggestedTracks.length > 0 ? suggestedTracks[0] : null;
     }
-  }, [currentEmotion, isOpen, isPlaying, currentTrack]);
+    return null;
+  }, [currentEmotion]);
+
+  // Update current track when emotion changes and player is opened
+  useEffect(() => {
+    if (suggestedTrack && isOpen && !isPlaying && suggestedTrack.id !== currentTrack?.id) {
+      setCurrentTrack(suggestedTrack);
+    }
+  }, [suggestedTrack, isOpen, isPlaying, currentTrack]);
 
   useEffect(() => {
     if (audioRef.current) {
