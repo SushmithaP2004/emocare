@@ -55,16 +55,19 @@ class EmoCareAPITester:
             print(f"❌ Failed - Error: {str(e)}")
             return False, {}
 
-    def test_create_user(self, username, name=None):
-        """Test creating a new user"""
-        data = {"username": username}
+    def test_register_user(self, username, password, name=None):
+        """Test user registration with password authentication"""
+        data = {
+            "username": username,
+            "password": password
+        }
         if name:
             data["name"] = name
             
         success, response = self.run_test(
-            f"Create User: {username}",
+            f"Register User: {username}",
             "POST",
-            "api/users",
+            "api/users/register",
             200,
             data=data
         )
@@ -76,9 +79,55 @@ class EmoCareAPITester:
                     print(f"❌ Missing field in response: {field}")
                     return False, None
             
-            print(f"Created user ID: {response['id']}")
+            print(f"Registered user ID: {response['id']}")
             return True, response['id']
         return False, None
+
+    def test_login_user(self, username, password):
+        """Test user login with password authentication"""
+        data = {
+            "username": username,
+            "password": password
+        }
+            
+        success, response = self.run_test(
+            f"Login User: {username}",
+            "POST",
+            "api/users/login",
+            200,
+            data=data
+        )
+        
+        if success:
+            required_fields = ['id', 'username', 'created_at']
+            for field in required_fields:
+                if field not in response:
+                    print(f"❌ Missing field in response: {field}")
+                    return False, None
+            
+            print(f"Logged in user ID: {response['id']}")
+            return True, response['id']
+        return False, None
+
+    def test_password_hashing(self, username, password):
+        """Test that password hashing is working properly"""
+        # Test with wrong password should fail
+        wrong_password = password + "wrong"
+        
+        success, response = self.run_test(
+            f"Login with Wrong Password: {username}",
+            "POST",
+            "api/users/login",
+            401,  # Should fail with 401
+            data={"username": username, "password": wrong_password}
+        )
+        
+        if success:
+            print("✅ Password hashing verification successful - wrong password rejected")
+            return True
+        else:
+            print("❌ Password hashing verification failed - wrong password accepted")
+            return False
 
     def test_get_user(self, username):
         """Test getting user by username"""
