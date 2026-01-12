@@ -332,6 +332,9 @@ const Chat = ({ user, onLogout }) => {
 
       {/* Breathing Exercise Modal */}
       {showBreathing && <BreathingExercise onClose={() => setShowBreathing(false)} />}
+      
+      {/* Music Player */}
+      <MusicPlayer isOpen={showMusic} onClose={() => setShowMusic(false)} />
     </div>
   );
 };
