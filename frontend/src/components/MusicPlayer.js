@@ -88,9 +88,36 @@ const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
   
   const audioRef = useRef(null);
 
+  // Get emotion-specific tracks
+  const getEmotionTracks = () => {
+    const emotionMapping = {
+      sad: ['nature', 'meditation'], // Calming nature sounds
+      anxious: ['nature', 'meditation'], // Soothing, grounding sounds
+      angry: ['meditation', 'cozy'], // Calming, peaceful sounds
+      happy: ['nature', 'cozy'], // Uplifting, energetic sounds
+      calm: ['meditation', 'nature'], // Peaceful, serene sounds
+      tired: ['cozy', 'meditation'] // Gentle, restful sounds
+    };
+    
+    const types = emotionMapping[currentEmotion] || ['all'];
+    if (types.includes('all')) return ambientTracks;
+    return ambientTracks.filter(track => types.includes(track.type));
+  };
+
+  const emotionTracks = currentEmotion ? getEmotionTracks() : ambientTracks;
   const filteredTracks = filterType === 'all' 
-    ? ambientTracks 
-    : ambientTracks.filter(track => track.type === filterType);
+    ? emotionTracks
+    : emotionTracks.filter(track => track.type === filterType);
+
+  // Auto-suggest track based on emotion
+  useEffect(() => {
+    if (currentEmotion && isOpen && !isPlaying) {
+      const suggestedTracks = getEmotionTracks();
+      if (suggestedTracks.length > 0) {
+        setCurrentTrack(suggestedTracks[0]);
+      }
+    }
+  }, [currentEmotion, isOpen]);
 
   useEffect(() => {
     if (audioRef.current) {
