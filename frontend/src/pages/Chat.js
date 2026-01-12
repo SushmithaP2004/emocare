@@ -278,7 +278,7 @@ const Chat = ({ user, onLogout }) => {
             </div>
 
             {/* Input */}
-            <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
+            <div className="px-6 py-4 border-t border-sage-light/30 bg-sage-light/20">
               <form onSubmit={handleSendMessage} className="flex items-center space-x-3">
                 <input
                   type="text"
@@ -286,14 +286,14 @@ const Chat = ({ user, onLogout }) => {
                   onChange={(e) => setInputMessage(e.target.value)}
                   placeholder="Share your feelings..."
                   data-testid="chat-input"
-                  className="flex-1 px-4 py-3 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage focus:border-transparent font-body text-sm"
+                  className="flex-1 px-4 py-3 bg-white/80 border border-sage-light rounded-lg focus:outline-none focus:ring-2 focus:ring-sage focus:border-transparent font-body text-sm"
                   disabled={isLoading}
                 />
                 <button
                   type="submit"
                   data-testid="send-message-button"
                   disabled={isLoading || !inputMessage.trim()}
-                  className="p-3 rounded-lg bg-sage hover:bg-sage-dark text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="p-3 rounded-lg bg-sage hover:bg-sage-dark text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
                 >
                   <Send className="w-5 h-5" />
                 </button>
