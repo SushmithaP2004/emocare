@@ -211,9 +211,9 @@ const Chat = ({ user, onLogout }) => {
       <div className="max-w-full px-6 py-8">
         <div className={`grid ${showYoga ? 'grid-cols-2' : 'grid-cols-1'} gap-6`}>
           {/* Chat Section */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col" style={{ height: 'calc(100vh - 160px)' }}>
+          <div className="bg-white/60 backdrop-blur-xl rounded-2xl shadow-lg border border-white/40 overflow-hidden flex flex-col" style={{ height: 'calc(100vh - 160px)' }}>
             {/* Chat Header */}
-            <div className="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
+            <div className="px-6 py-4 border-b border-sage-light/30 bg-gradient-to-r from-sage-light/40 to-white/50">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <div className="w-8 h-8 bg-sage-light rounded-full flex items-center justify-center">
@@ -225,7 +225,7 @@ const Chat = ({ user, onLogout }) => {
                 </div>
                 <div className="flex items-center space-x-2">
                   <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-gray-400'}`} />
-                  <span className="text-sm text-gray-600 font-body">{isConnected ? 'Connected' : 'Disconnected'}</span>
+                  <span className="text-sm text-gray-700 font-body">{isConnected ? 'Connected' : 'Disconnected'}</span>
                 </div>
               </div>
             </div>
