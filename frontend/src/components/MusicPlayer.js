@@ -4,7 +4,7 @@ import { getTracksByEmotion, getAllTracks } from '../data/musicLibrary';
 
 const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTrack, setCurrentTrack] = useState(ambientTracks[0]);
+  const [currentTrack, setCurrentTrack] = useState(null);
   const [volume, setVolume] = useState(0.5);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -14,23 +14,9 @@ const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
   
   const audioRef = useRef(null);
 
-  // Get emotion-specific tracks
-  const getEmotionTracks = () => {
-    const emotionMapping = {
-      sad: ['nature', 'meditation'], // Calming nature sounds
-      anxious: ['nature', 'meditation'], // Soothing, grounding sounds
-      angry: ['meditation', 'cozy'], // Calming, peaceful sounds
-      happy: ['nature', 'cozy'], // Uplifting, energetic sounds
-      calm: ['meditation', 'nature'], // Peaceful, serene sounds
-      tired: ['cozy', 'meditation'] // Gentle, restful sounds
-    };
-    
-    const types = emotionMapping[currentEmotion] || ['all'];
-    if (types.includes('all')) return ambientTracks;
-    return ambientTracks.filter(track => types.includes(track.type));
-  };
-
-  const emotionTracks = currentEmotion ? getEmotionTracks() : ambientTracks;
+  // Get all tracks and emotion-specific tracks
+  const allTracks = getAllTracks();
+  const emotionTracks = currentEmotion ? getTracksByEmotion(currentEmotion) : allTracks;
   const filteredTracks = filterType === 'all' 
     ? emotionTracks
     : emotionTracks.filter(track => track.type === filterType);
