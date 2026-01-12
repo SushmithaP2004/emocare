@@ -237,27 +237,44 @@ class EmoCareAPITester:
             return True, entries
         return False, []
 
-    def test_mood_insights(self, user_id, days=30):
-        """Test getting mood insights for a user"""
+    def test_mood_insights_weekly_data(self, user_id, days=30):
+        """Test getting mood insights with weekly_data for personalized tracking"""
         success, response = self.run_test(
-            f"Mood Insights ({days} days)",
+            f"Mood Insights with Weekly Data ({days} days)",
             "GET",
             f"api/mood-insights/{user_id}?days={days}",
             200
         )
         
         if success:
-            required_fields = ['most_common_mood', 'average_intensity', 'mood_distribution', 'total_entries', 'trend', 'patterns']
+            required_fields = ['most_common_mood', 'average_intensity', 'mood_distribution', 'total_entries', 'trend', 'patterns', 'weekly_data']
             for field in required_fields:
                 if field not in response:
                     print(f"❌ Missing field in response: {field}")
                     return False
             
+            # Check weekly_data structure
+            weekly_data = response.get('weekly_data', [])
+            if not isinstance(weekly_data, list):
+                print(f"❌ weekly_data should be a list, got {type(weekly_data)}")
+                return False
+            
             print(f"Most common mood: {response['most_common_mood']}")
             print(f"Average intensity: {response['average_intensity']}")
             print(f"Total entries: {response['total_entries']}")
             print(f"Trend: {response['trend']}")
-            print(f"Patterns: {response['patterns']}")
+            print(f"Weekly data entries: {len(weekly_data)}")
+            
+            # Verify weekly data structure if present
+            if weekly_data:
+                for week in weekly_data:
+                    required_week_fields = ['week', 'average_intensity', 'entry_count', 'dominant_mood']
+                    for field in required_week_fields:
+                        if field not in week:
+                            print(f"❌ Missing field in weekly_data: {field}")
+                            return False
+                print("✅ Weekly data structure is correct")
+            
             return True, response
         return False, None
 
