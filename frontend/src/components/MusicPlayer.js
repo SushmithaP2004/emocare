@@ -17,6 +17,11 @@ const MusicPlayer = ({ isOpen, onClose, currentEmotion }) => {
   // Get all tracks and emotion-specific tracks
   const allTracks = getAllTracks();
   const emotionTracks = currentEmotion ? getTracksByEmotion(currentEmotion) : allTracks;
+  
+  // Initialize current track
+  const [currentTrack, setCurrentTrack] = useState(() => {
+    return allTracks.length > 0 ? allTracks[0] : null;
+  });
   const filteredTracks = filterType === 'all' 
     ? emotionTracks
     : emotionTracks.filter(track => track.type === filterType);
