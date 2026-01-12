@@ -248,30 +248,79 @@ const MusicPlayer = ({ isOpen, onClose }) => {
 
         {/* Track List */}
         {showTracks && (
-          <div className="max-h-64 overflow-y-auto border-b border-gray-100">
-            {ambientTracks.map((track) => (
-              <button
-                key={track.id}
-                onClick={() => changeTrack(track)}
-                data-testid={`track-${track.id}`}
-                className={`w-full p-3 flex items-center space-x-3 hover:bg-sage-light/20 transition-colors ${
-                  currentTrack.id === track.id ? 'bg-sage-light/30' : ''
-                }`}
-              >
-                <span className="text-2xl">{track.emoji}</span>
-                <div className="flex-1 text-left">
-                  <div className="font-body font-medium text-gray-800 text-sm">{track.name}</div>
-                  <div className="text-xs text-gray-600 font-body">{track.description}</div>
-                </div>
-                {currentTrack.id === track.id && isPlaying && (
-                  <div className="flex space-x-0.5">
-                    <div className="w-1 h-4 bg-sage rounded-full animate-pulse" style={{animationDelay: '0ms'}}></div>
-                    <div className="w-1 h-4 bg-sage rounded-full animate-pulse" style={{animationDelay: '150ms'}}></div>
-                    <div className="w-1 h-4 bg-sage rounded-full animate-pulse" style={{animationDelay: '300ms'}}></div>
+          <div className="border-b border-gray-100">
+            {/* Category Filter */}
+            <div className="px-4 py-3 bg-gray-50 border-b border-gray-100">
+              <div className="flex items-center space-x-2 overflow-x-auto">
+                <button
+                  onClick={() => setFilterType('all')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-body font-medium transition-all whitespace-nowrap ${
+                    filterType === 'all' 
+                      ? 'bg-sage text-white' 
+                      : 'bg-white text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  All Sounds
+                </button>
+                <button
+                  onClick={() => setFilterType('nature')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-body font-medium transition-all whitespace-nowrap ${
+                    filterType === 'nature' 
+                      ? 'bg-sage text-white' 
+                      : 'bg-white text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  🌲 Nature
+                </button>
+                <button
+                  onClick={() => setFilterType('meditation')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-body font-medium transition-all whitespace-nowrap ${
+                    filterType === 'meditation' 
+                      ? 'bg-sage text-white' 
+                      : 'bg-white text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  🧘 Meditation
+                </button>
+                <button
+                  onClick={() => setFilterType('cozy')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-body font-medium transition-all whitespace-nowrap ${
+                    filterType === 'cozy' 
+                      ? 'bg-sage text-white' 
+                      : 'bg-white text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  🔥 Cozy
+                </button>
+              </div>
+            </div>
+
+            {/* Track List */}
+            <div className="max-h-64 overflow-y-auto">
+              {filteredTracks.map((track) => (
+                <button
+                  key={track.id}
+                  onClick={() => changeTrack(track)}
+                  data-testid={`track-${track.id}`}
+                  className={`w-full p-3 flex items-center space-x-3 hover:bg-sage-light/20 transition-colors ${
+                    currentTrack.id === track.id ? 'bg-sage-light/30' : ''
+                  }`}
+                >
+                  <span className="text-2xl">{track.emoji}</span>
+                  <div className="flex-1 text-left">
+                    <div className="font-body font-medium text-gray-800 text-sm">{track.name}</div>
+                    <div className="text-xs text-gray-600 font-body">{track.description}</div>
                   </div>
-                )}
-              </button>
-            ))}
+                  {currentTrack.id === track.id && isPlaying && (
+                    <div className="flex space-x-0.5">
+                      <div className="w-1 h-4 bg-sage rounded-full animate-pulse" style={{animationDelay: '0ms'}}></div>
+                      <div className="w-1 h-4 bg-sage rounded-full animate-pulse" style={{animationDelay: '150ms'}}></div>
+                      <div className="w-1 h-4 bg-sage rounded-full animate-pulse" style={{animationDelay: '300ms'}}></div>
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
