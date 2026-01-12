@@ -602,6 +602,142 @@ async def get_mental_health_insights(user_id: str, days: int = 30):
         logging.error(f"Mental health insights error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# PDF Export endpoint
+@api_router.get("/mental-health/export/{user_id}")
+async def export_mental_health_pdf(user_id: str):
+    try:
+        # Get user data
+        user = await db.users.find_one({"id": user_id}, {"_id": 0})
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        
+        # Get entries
+        entries = await db.mental_health.find(
+            {"user_id": user_id},
+            {"_id": 0}
+        ).sort("timestamp", -1).limit(30).to_list(30)
+        
+        # Get insights
+        insights_response = await get_mental_health_insights(user_id, days=30)
+        insights = insights_response.model_dump()
+        
+        # Generate PDF
+        pdf_buffer = generate_mental_health_pdf(user, entries, insights)
+        
+        # Return as downloadable file
+        filename = f"EmoCare_MentalHealth_Report_{datetime.now().strftime('%Y%m%d')}.pdf"
+        
+        return StreamingResponse(
+            pdf_buffer,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"PDF export error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Notification endpoints
+@api_router.post("/notifications/settings")
+async def update_notification_settings(settings: NotificationSettings):
+    try:
+        if settings.enabled:
+            notification_scheduler.schedule_daily_reminder(
+                settings.user_id,
+                settings.preferred_time
+            )
+        else:
+            notification_scheduler.disable_notifications(settings.user_id)
+        
+        return {"success": True, "message": "Notification settings updated"}
+    except Exception as e:
+        logging.error(f"Notification settings error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/notifications/settings/{user_id}")
+async def get_notification_settings(user_id: str):
+    try:
+        settings = notification_scheduler.get_user_notification_settings(user_id)
+        if not settings:
+            return {
+                "enabled": False,
+                "preferred_time": "20:00",
+                "last_sent": None
+            }
+        return settings
+    except Exception as e:
+        logging.error(f"Get notification settings error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/notifications/pending/{user_id}")
+async def get_pending_notifications(user_id: str):
+    try:
+        should_send = notification_scheduler.should_send_notification(user_id)
+        if should_send:
+            message = get_notification_message('daily_checkin')
+            notification_scheduler.mark_notification_sent(user_id)
+            return {"has_notification": True, "notification": message}
+        return {"has_notification": False}
+    except Exception as e:
+        logging.error(f"Get pending notifications error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Spotify integration - Curated playlists by emotion
+@api_router.get("/music/spotify/{emotion}")
+async def get_spotify_recommendations(emotion: str):
+    try:
+        # Curated Spotify tracks by emotion
+        spotify_playlists = {
+            "sad": [
+                {"name": "Someone Like You", "artist": "Adele", "spotify_id": "2GzXea4nkPO42YeRG46dQJ", "external_url": "https://open.spotify.com/track/2GzXea4nkPO42YeRG46dQJ"},
+                {"name": "Fix You", "artist": "Coldplay", "spotify_id": "7LVHVU3tWfcxj5aiPFEW4Q", "external_url": "https://open.spotify.com/track/7LVHVU3tWfcxj5aiPFEW4Q"},
+                {"name": "The Scientist", "artist": "Coldplay", "spotify_id": "75JFxkI2RXiU7L9VXzMkle", "external_url": "https://open.spotify.com/track/75JFxkI2RXiU7L9VXzMkle"},
+                {"name": "Hurt", "artist": "Johnny Cash", "spotify_id": "4gMgiXfqyzZLMhsksGmbQV", "external_url": "https://open.spotify.com/track/4gMgiXfqyzZLMhsksGmbQV"}
+            ],
+            "anxious": [
+                {"name": "Weightless", "artist": "Marconi Union", "spotify_id": "5wj4E6IsrBml86OKcgnwQN", "external_url": "https://open.spotify.com/track/5wj4E6IsrBml86OKcgnwQN"},
+                {"name": "Breathe Me", "artist": "Sia", "spotify_id": "7wZWxTGJbv0X8QB3sROrSy", "external_url": "https://open.spotify.com/track/7wZWxTGJbv0X8QB3sROrSy"},
+                {"name": "Only Time", "artist": "Enya", "spotify_id": "6mZyz2d5KJp5Z0mjM4c3UZ", "external_url": "https://open.spotify.com/track/6mZyz2d5KJp5Z0mjM4c3UZ"},
+                {"name": "Holocene", "artist": "Bon Iver", "spotify_id": "5YSKzeBy7V7HXqkGz4r3KJ", "external_url": "https://open.spotify.com/track/5YSKzeBy7V7HXqkGz4r3KJ"}
+            ],
+            "angry": [
+                {"name": "Let It Be", "artist": "The Beatles", "spotify_id": "7iN1s7xHE4ifF5povM6A48", "external_url": "https://open.spotify.com/track/7iN1s7xHE4ifF5povM6A48"},
+                {"name": "Imagine", "artist": "John Lennon", "spotify_id": "7pKfPomDEeI4TPT6EOYjn9", "external_url": "https://open.spotify.com/track/7pKfPomDEeI4TPT6EOYjn9"},
+                {"name": "River Flows In You", "artist": "Yiruma", "spotify_id": "1W9RWJ9bKYG8XRzDBFwtir", "external_url": "https://open.spotify.com/track/1W9RWJ9bKYG8XRzDBFwtir"},
+                {"name": "The Sound of Silence", "artist": "Simon & Garfunkel", "spotify_id": "5GMXJlvOJPT6FPWiS96cYK", "external_url": "https://open.spotify.com/track/5GMXJlvOJPT6FPWiS96cYK"}
+            ],
+            "happy": [
+                {"name": "Happy", "artist": "Pharrell Williams", "spotify_id": "60nZcImufyMA1MKQY3dcCH", "external_url": "https://open.spotify.com/track/60nZcImufyMA1MKQY3dcCH"},
+                {"name": "Don't Stop Me Now", "artist": "Queen", "spotify_id": "5T8EDUDqKcs6OSOwEsfqG7", "external_url": "https://open.spotify.com/track/5T8EDUDqKcs6OSOwEsfqG7"},
+                {"name": "Walking on Sunshine", "artist": "Katrina & The Waves", "spotify_id": "05wIrZSwuaVWhcv5FfqeH0", "external_url": "https://open.spotify.com/track/05wIrZSwuaVWhcv5FfqeH0"},
+                {"name": "Three Little Birds", "artist": "Bob Marley", "spotify_id": "5BIM8qu1AjUq5FUZz78Xqh", "external_url": "https://open.spotify.com/track/5BIM8qu1AjUq5FUZz78Xqh"}
+            ],
+            "calm": [
+                {"name": "Clair de Lune", "artist": "Debussy", "spotify_id": "1prfU6haCD00rfJT0VlPdr", "external_url": "https://open.spotify.com/track/1prfU6haCD00rfJT0VlPdr"},
+                {"name": "Here Comes The Sun", "artist": "The Beatles", "spotify_id": "6dGnYIeXmHdcikdzNNDMm2", "external_url": "https://open.spotify.com/track/6dGnYIeXmHdcikdzNNDMm2"},
+                {"name": "Somewhere Over The Rainbow", "artist": "Israel Kamakawiwo'ole", "spotify_id": "4Cm0fFYi7prPYXJYmYsP3f", "external_url": "https://open.spotify.com/track/4Cm0fFYi7prPYXJYmYsP3f"},
+                {"name": "What A Wonderful World", "artist": "Louis Armstrong", "spotify_id": "2dLLR6qlu5UJ5gk0dKz0h3", "external_url": "https://open.spotify.com/track/2dLLR6qlu5UJ5gk0dKz0h3"}
+            ],
+            "tired": [
+                {"name": "Sleepsong", "artist": "Secret Garden", "spotify_id": "1KbEbAKZ0h3HxNHYRVKTge", "external_url": "https://open.spotify.com/track/1KbEbAKZ0h3HxNHYRVKTge"},
+                {"name": "Hoppípolla", "artist": "Sigur Rós", "spotify_id": "5yVEHKs77B7Y4jKdWLlKOX", "external_url": "https://open.spotify.com/track/5yVEHKs77B7Y4jKdWLlKOX"},
+                {"name": "Moonlight Sonata", "artist": "Beethoven", "spotify_id": "0q2AXV1eGm0rVHII2r9CgU", "external_url": "https://open.spotify.com/track/0q2AXV1eGm0rVHII2r9CgU"},
+                {"name": "Nocturne Op.9 No.2", "artist": "Chopin", "spotify_id": "1prfU6haCD00rfJT0VlPdr", "external_url": "https://open.spotify.com/track/1prfU6haCD00rfJT0VlPdr"}
+            ]
+        }
+        
+        tracks = spotify_playlists.get(emotion, spotify_playlists["calm"])
+        
+        return {
+            "emotion": emotion,
+            "tracks": tracks,
+            "playlist_url": f"https://open.spotify.com/search/{emotion}%20music"
+        }
+    except Exception as e:
+        logging.error(f"Spotify recommendations error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 app.include_router(api_router)
 
 app.add_middleware(
