@@ -311,7 +311,7 @@ const Chat = ({ user, onLogout }) => {
 
         {/* Emotional Analysis */}
         {currentEmotion && (
-          <div className="mt-6 bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+          <div className="mt-6 bg-white/60 backdrop-blur-xl rounded-2xl shadow-lg border border-white/40 p-6">
             <div className="flex items-center space-x-3">
               <div className="w-10 h-10 bg-sage-light rounded-full flex items-center justify-center">
                 <svg className="w-6 h-6 text-sage" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -321,7 +321,7 @@ const Chat = ({ user, onLogout }) => {
               <h3 className="font-heading font-semibold text-lg text-gray-800">Emotional Analysis</h3>
             </div>
             <div className="mt-4">
-              <div className="inline-flex items-center space-x-2 px-4 py-2 bg-sage-light rounded-full">
+              <div className="inline-flex items-center space-x-2 px-4 py-2 bg-sage-light/40 rounded-full">
                 <span className="text-xl">{getEmotionEmoji(currentEmotion)}</span>
                 <span className="font-body font-medium text-sage capitalize">{currentEmotion}</span>
               </div>
