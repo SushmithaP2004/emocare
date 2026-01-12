@@ -50,6 +50,7 @@ function App() {
           <Route path="/chat" element={<Chat user={user} onLogout={handleLogout} />} />
           <Route path="/mood-journal" element={<MoodJournal user={user} onLogout={handleLogout} />} />
           <Route path="/dashboard" element={<Dashboard user={user} onLogout={handleLogout} />} />
+          <Route path="/mental-health" element={<MentalHealthTracker user={user} onLogout={handleLogout} />} />
         </Routes>
       </BrowserRouter>
       <Toaster position="top-center" />
