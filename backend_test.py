@@ -3,6 +3,7 @@ import sys
 import json
 from datetime import datetime
 import time
+import hashlib
 
 class EmoCareAPITester:
     def __init__(self, base_url="https://sentiment-friend.preview.emergentagent.com"):
