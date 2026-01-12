@@ -478,6 +478,115 @@ async def get_mood_insights(user_id: str, days: int = 30):
         logging.error(f"Insights error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# Mental Health Tracker endpoints
+@api_router.post("/mental-health", response_model=MentalHealthEntry)
+async def create_mental_health_entry(entry: MentalHealthCreate):
+    try:
+        health_entry = MentalHealthEntry(**entry.model_dump())
+        doc = health_entry.model_dump()
+        doc['timestamp'] = doc['timestamp'].isoformat()
+        await db.mental_health.insert_one(doc)
+        return health_entry
+    except Exception as e:
+        logging.error(f"Mental health entry error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/mental-health/{user_id}")
+async def get_mental_health_entries(user_id: str, limit: int = 30):
+    try:
+        entries = await db.mental_health.find(
+            {"user_id": user_id},
+            {"_id": 0}
+        ).sort("timestamp", -1).limit(limit).to_list(limit)
+        return {"entries": entries}
+    except Exception as e:
+        logging.error(f"Get mental health entries error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/mental-health/insights/{user_id}", response_model=MentalHealthInsights)
+async def get_mental_health_insights(user_id: str, days: int = 30):
+    try:
+        cutoff_date = datetime.now(timezone.utc) - timedelta(days=days)
+        cutoff_str = cutoff_date.isoformat()
+        
+        entries = await db.mental_health.find(
+            {"user_id": user_id, "timestamp": {"$gte": cutoff_str}},
+            {"_id": 0}
+        ).to_list(1000)
+        
+        if not entries:
+            return MentalHealthInsights(
+                average_score=0.0,
+                total_entries=0,
+                category_averages={},
+                trends=[],
+                weekly_progress=[]
+            )
+        
+        # Calculate category averages
+        category_scores = {}
+        for entry in entries:
+            for category, score in entry.get('scores', {}).items():
+                if category not in category_scores:
+                    category_scores[category] = []
+                category_scores[category].append(score)
+        
+        category_averages = {
+            cat: sum(scores) / len(scores) 
+            for cat, scores in category_scores.items()
+        }
+        
+        # Calculate overall average
+        all_scores = []
+        for entry in entries:
+            scores = list(entry.get('scores', {}).values())
+            if scores:
+                all_scores.append(sum(scores) / len(scores))
+        
+        average_score = sum(all_scores) / len(all_scores) if all_scores else 0
+        
+        # Generate trends
+        trends = []
+        for cat, avg in category_averages.items():
+            if avg >= 7:
+                trends.append(f"{cat.capitalize()} is in good range ({avg:.1f}/10)")
+            elif avg < 4:
+                trends.append(f"{cat.capitalize()} needs attention ({avg:.1f}/10)")
+        
+        # Weekly progress
+        weekly_progress = []
+        for week in range(4):
+            week_start = datetime.now(timezone.utc) - timedelta(days=(week+1)*7)
+            week_end = datetime.now(timezone.utc) - timedelta(days=week*7)
+            week_entries = [e for e in entries if week_start.isoformat() <= e['timestamp'] < week_end.isoformat()]
+            
+            if week_entries:
+                week_scores = []
+                for e in week_entries:
+                    scores = list(e.get('scores', {}).values())
+                    if scores:
+                        week_scores.append(sum(scores) / len(scores))
+                
+                if week_scores:
+                    weekly_progress.append({
+                        "week": f"Week {4-week}",
+                        "average_score": round(sum(week_scores) / len(week_scores), 1),
+                        "entry_count": len(week_entries)
+                    })
+        weekly_progress.reverse()
+        
+        return MentalHealthInsights(
+            average_score=round(average_score, 2),
+            total_entries=len(entries),
+            category_averages={k: round(v, 2) for k, v in category_averages.items()},
+            trends=trends,
+            weekly_progress=weekly_progress
+        )
+        
+    except Exception as e:
+        logging.error(f"Mental health insights error: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 app.include_router(api_router)
 
 app.add_middleware(
