@@ -135,7 +135,7 @@ const Chat = ({ user, onLogout }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#E8EDE9]">
+    <div className="min-h-screen bg-gradient-to-br from-[#D4E7E1] via-[#E8F4F0] to-[#C9E4DE]">
       {/* Header */}
       <header className="bg-[#2C5F4F] text-white">
         <div className="max-w-full px-6 py-4">
