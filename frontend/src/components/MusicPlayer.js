@@ -84,8 +84,13 @@ const MusicPlayer = ({ isOpen, onClose }) => {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [showTracks, setShowTracks] = useState(false);
+  const [filterType, setFilterType] = useState('all'); // all, nature, meditation, cozy
   
   const audioRef = useRef(null);
+
+  const filteredTracks = filterType === 'all' 
+    ? ambientTracks 
+    : ambientTracks.filter(track => track.type === filterType);
 
   useEffect(() => {
     if (audioRef.current) {
