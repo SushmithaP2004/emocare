@@ -172,6 +172,18 @@ class MentalHealthInsights(BaseModel):
     trends: List[str]
     weekly_progress: List[dict]
 
+class NotificationSettings(BaseModel):
+    user_id: str
+    enabled: bool = True
+    preferred_time: str = \"20:00\"  # HH:MM format
+
+class SpotifyTrack(BaseModel):
+    name: str
+    artist: str
+    preview_url: Optional[str] = None
+    external_url: str
+    emotion: str
+
 # User authentication endpoints
 @api_router.post("/users/register", response_model=UserResponse)
 async def register_user(user: UserCreate):
