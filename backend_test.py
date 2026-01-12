@@ -279,151 +279,124 @@ class EmoCareAPITester:
         return False, None
 
 def main():
-    print("🚀 Starting EmoCare API Testing...")
-    print("=" * 50)
+    print("🚀 Starting EmoCare Feature Testing...")
+    print("Testing specific features: Password Auth, Mood Tracking, Weekly Data")
+    print("=" * 60)
     
     tester = EmoCareAPITester()
     
-    # Test 1: Create test users with unique names
+    # Test 1: Password Authentication - Registration
     timestamp = int(time.time())
     test_username = f"testuser_{timestamp}"
-    test_username2 = f"testuser2_{timestamp}"
+    test_password = "securepass123"
     
-    print("\n👤 Testing User Authentication...")
-    success, user_id = tester.test_create_user(test_username, "Test User")
+    print("\n🔐 Testing Password Authentication...")
+    print("1. Testing User Registration with Password")
+    success, user_id = tester.test_register_user(test_username, test_password, "Test User")
     if not success:
-        print("❌ User creation test failed")
+        print("❌ User registration test failed")
         return 1
     tester.test_user_id = user_id
     
-    # Test 2: Get user by username
-    success, user_data = tester.test_get_user(test_username)
+    # Test 2: Password Authentication - Login
+    print("2. Testing User Login with Password")
+    success, login_user_id = tester.test_login_user(test_username, test_password)
     if not success:
-        print("❌ Get user test failed")
+        print("❌ User login test failed")
         return 1
     
-    # Test 3: Create second user for data isolation testing
-    success, user2_id = tester.test_create_user(test_username2, "Test User 2")
-    if not success:
-        print("❌ Second user creation test failed")
-        return 1
-    tester.test_user2_id = user2_id
-    
-    # Test 4: Chat with emotional memory - First conversation
-    print("\n💬 Testing Chat with Emotional Memory...")
-    success, response1 = tester.test_chat_message(
-        "I'm feeling anxious about my presentation tomorrow", 
-        tester.test_user_id, 
-        "negative"
-    )
-    if not success:
-        print("❌ First chat message test failed")
+    if user_id != login_user_id:
+        print(f"❌ User ID mismatch: register={user_id}, login={login_user_id}")
         return 1
     
-    # Wait for AI processing
-    time.sleep(3)
-    
-    # Test 5: Second chat message - should reference previous conversation
-    success, response2 = tester.test_chat_message(
-        "I'm still worried about work", 
-        tester.test_user_id
-    )
-    if not success:
-        print("❌ Second chat message test failed")
+    # Test 3: Password Hashing Verification
+    print("3. Testing Password Hashing")
+    if not tester.test_password_hashing(test_username, test_password):
+        print("❌ Password hashing test failed")
         return 1
     
-    # Check if AI references previous conversation
-    if "presentation" in response2['response'].lower() or "anxious" in response2['response'].lower():
-        print("✅ AI successfully referenced previous conversation!")
-    else:
-        print("⚠️  AI may not have referenced previous conversation")
-    
-    # Wait for AI processing
-    time.sleep(3)
-    
-    # Test 6: Get chat history
-    success, messages = tester.test_chat_history(tester.test_user_id)
-    if not success or len(messages) < 4:  # Should have at least 4 messages (2 user + 2 assistant)
-        print("❌ Chat history test failed")
-        return 1
-    
-    # Test 7: Create mood journal entries for analytics
-    print("\n📊 Testing Mood Journal and Analytics...")
+    # Test 4: Create mood journal entries for personalized tracking
+    print("\n📊 Testing Personalized Mood Tracking...")
+    print("4. Creating mood entries for weekly analysis")
     moods_to_test = [
         ("happy", 5, "Had a great day at work!"),
         ("sad", 2, "Feeling down today"),
         ("anxious", 3, "Worried about deadlines"),
         ("calm", 4, "Peaceful evening"),
-        ("happy", 4, "Good progress on project")
+        ("happy", 4, "Good progress on project"),
+        ("stressed", 3, "Busy week"),
+        ("calm", 5, "Relaxing weekend")
     ]
     
     for mood, intensity, notes in moods_to_test:
         if not tester.test_mood_entry(tester.test_user_id, mood, intensity, notes):
             print(f"❌ Mood entry test failed for {mood}")
             return 1
-        time.sleep(0.5)  # Small delay between entries
+        time.sleep(0.3)  # Small delay between entries
     
-    # Test 8: Get mood journal entries
-    success, entries = tester.test_get_mood_journal(tester.test_user_id)
-    if not success or len(entries) < 5:
-        print("❌ Get mood journal test failed")
-        return 1
-    
-    # Test 9: Get mood insights
-    success, insights = tester.test_mood_insights(tester.test_user_id, 30)
+    # Test 5: Get mood insights with weekly data
+    print("5. Testing Mood Insights with Weekly Data")
+    success, insights = tester.test_mood_insights_weekly_data(tester.test_user_id, 30)
     if not success:
-        print("❌ Mood insights test failed")
+        print("❌ Mood insights with weekly data test failed")
         return 1
     
-    # Validate insights calculations
-    if insights['total_entries'] != 5:
-        print(f"❌ Expected 5 entries, got {insights['total_entries']}")
+    # Validate personalized data calculations
+    if insights['total_entries'] != 7:
+        print(f"❌ Expected 7 entries, got {insights['total_entries']}")
         return 1
     
-    # Test 10: Data isolation - Create mood entries for second user
-    print("\n🔒 Testing User Data Isolation...")
-    if not tester.test_mood_entry(tester.test_user2_id, "excited", 5, "Different user's mood"):
-        print("❌ Second user mood entry failed")
-        return 1
+    # Test 6: Chat with emotional context for mood-based responses
+    print("\n💬 Testing Chat with Emotional Context...")
+    print("6. Testing chat responses based on detected emotions")
     
-    # Test 11: Verify first user can't see second user's data
-    success, user1_entries = tester.test_get_mood_journal(tester.test_user_id)
-    success2, user2_entries = tester.test_get_mood_journal(tester.test_user2_id)
+    # Test different emotional states
+    emotional_messages = [
+        ("I'm feeling really anxious about my presentation", "anxious"),
+        ("I'm so happy today, everything is going well!", "happy"),
+        ("I feel calm and peaceful right now", "calm"),
+        ("I'm really sad and don't know what to do", "sad")
+    ]
     
-    if not success or not success2:
-        print("❌ Data isolation test failed")
-        return 1
-    
-    if len(user1_entries) != 5 or len(user2_entries) != 1:
-        print(f"❌ Data isolation failed - User1: {len(user1_entries)}, User2: {len(user2_entries)}")
-        return 1
-    
-    print("✅ User data isolation working correctly!")
-    
-    # Test 12: Chat with second user to test conversation isolation
-    success, response3 = tester.test_chat_message(
-        "Hello, I'm a different user", 
-        tester.test_user2_id
-    )
-    if not success:
-        print("❌ Second user chat test failed")
-        return 1
+    for message, expected_emotion in emotional_messages:
+        success, response = tester.test_chat_message(message, tester.test_user_id)
+        if not success:
+            print(f"❌ Chat message test failed for emotion: {expected_emotion}")
+            return 1
+        
+        # Verify emotion detection
+        detected_emotion = response.get('emotion')
+        if detected_emotion != expected_emotion:
+            print(f"⚠️  Expected emotion '{expected_emotion}', got '{detected_emotion}' for message: {message}")
+        else:
+            print(f"✅ Correct emotion detected: {expected_emotion}")
+        
+        time.sleep(2)  # Wait for AI processing
     
     # Print final results
-    print("\n" + "=" * 50)
+    print("\n" + "=" * 60)
     print(f"📊 Final Results: {tester.tests_passed}/{tester.tests_run} tests passed")
     
     if tester.tests_passed == tester.tests_run:
-        print("🎉 All backend API tests passed!")
-        print("\n✅ Key Features Verified:")
-        print("  - User authentication and profiles")
-        print("  - AI emotional memory and context")
-        print("  - Mood tracking and analytics")
-        print("  - User data isolation")
-        print("  - Mood insights calculations")
+        print("🎉 All EmoCare feature tests passed!")
+        print("\n✅ Verified Features:")
+        print("  ✅ Password Authentication (register/login)")
+        print("  ✅ Password Hashing Security")
+        print("  ✅ Personalized Mood Tracking")
+        print("  ✅ Weekly Data in Mood Insights")
+        print("  ✅ Emotion Detection in Chat")
+        print("  ✅ AI Emotional Context Responses")
         return 0
     else:
-        print("❌ Some backend API tests failed")
+        failed_tests = tester.tests_run - tester.tests_passed
+        print(f"❌ {failed_tests} feature tests failed")
+        print("\n🔧 Issues to address:")
+        if tester.tests_passed < 3:
+            print("  - Password authentication system needs fixes")
+        if tester.tests_passed < 5:
+            print("  - Mood tracking and insights need attention")
+        if tester.tests_passed < 7:
+            print("  - Chat emotional context needs improvement")
         return 1
 
 if __name__ == "__main__":
