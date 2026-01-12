@@ -148,6 +148,27 @@ class MoodInsights(BaseModel):
     patterns: List[str]
     weekly_data: List[dict]
 
+class MentalHealthEntry(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    scores: dict  # {'sleep': 8, 'stress': 5, ...}
+    notes: Optional[str] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class MentalHealthCreate(BaseModel):
+    user_id: str
+    scores: dict
+    notes: Optional[str] = None
+
+class MentalHealthInsights(BaseModel):
+    average_score: float
+    total_entries: int
+    category_averages: dict
+    trends: List[str]
+    weekly_progress: List[dict]
+
 # User authentication endpoints
 @api_router.post("/users/register", response_model=UserResponse)
 async def register_user(user: UserCreate):
